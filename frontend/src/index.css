@@ -1,0 +1,424 @@
+/*
+ * Стили приложения. Пока обслуживают главную страницу-лендинг «НЕвыезд»:
+ * тёмная тема, оранжевый акцент, крупная типографика, адаптив под телефон.
+ *
+ * AI: Proxima Nova — платный шрифт, его файлы в репозиторий не кладём. Он стоит первым
+ * в стеке: у кого установлен — применится. Иначе используется бесплатный близкий аналог
+ * Montserrat (лицензия OFL, подключён пакетом @fontsource в main.tsx).
+ */
+
+:root {
+  --bg: #0f0f0f;
+  --line: #2b2b2b;
+  --text: #ffffff;
+  --muted: #9a9a9a;
+  --dim: #6b6b6b;
+  --accent: #f5a623;
+  --accent-ink: #141414;
+  --radius: 24px;
+  --font-sans: "Proxima Nova", "Montserrat", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.02; letter-spacing: -.02em; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+svg { display: block; }
+input { font: inherit; }
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s, transform .05s;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn:active { transform: translateY(1px); }
+.btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-accent:hover { background: #ffb63d; }
+.btn-text { background: none; color: var(--text); padding: 12px 8px; }
+.btn-text:hover { color: var(--accent); }
+
+/* ---------- Шапка ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(15, 15, 15, .82);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 76px;
+}
+.brand-link { flex: none; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  /* слово идёт вплотную к плашке: «НЕ» + «ВЫЕЗД» читаются как одно слово */
+  gap: .06em;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -.01em;
+}
+.brand-small { font-size: 18px; }
+/* Плашка по пропорциям логотипа из брендбука: обрублена справа (прямые углы),
+ * размеры в em — логотип масштабируется целиком. */
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85em;
+  height: 1.2em;
+  border-radius: .28em 0 0 .28em;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1em;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-indent: .02em;
+}
+.brand-word { color: #fff; font-weight: 800; }
+
+.site-nav { display: flex; gap: 28px; margin-left: auto; }
+.site-nav a { color: var(--muted); font-size: 15px; font-weight: 600; }
+.site-nav a:hover { color: #fff; }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Герой ---------- */
+.hero {
+  padding: 72px 0 40px;
+  background:
+    radial-gradient(900px 520px at 82% 8%, rgba(245, 166, 35, .16) 0%, rgba(245, 166, 35, 0) 62%),
+    var(--bg);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 48px;
+  align-items: center;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+.kicker::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+.hero-title {
+  margin-top: 20px;
+  font-size: clamp(72px, 12vw, 190px);
+  font-weight: 800;
+  line-height: .86;
+}
+.hero-title-ne { display: block; color: #fff; }
+.hero-title-rest { display: block; color: var(--accent); }
+.hero-rule { border: none; border-top: 1px solid var(--line); margin: 32px 0 24px; }
+.hero-lead { max-width: 420px; color: #d5d5d5; font-size: 18px; }
+
+.hero-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .045) 0%, rgba(255, 255, 255, .015) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.hero-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.hero-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hero-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.hero-fact {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .05);
+}
+.hero-fact-ic { color: var(--muted); }
+.hero-fact-ic svg { width: 20px; height: 20px; }
+.hero-fact-label { color: var(--muted); font-size: 13px; }
+.hero-fact-value { font-size: 22px; font-weight: 800; }
+
+.hero-seats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.hero-seats-main { display: grid; gap: 2px; }
+.hero-seats-label { font-size: 12px; }
+.hero-seats-value { font-size: 20px; font-weight: 800; }
+.hero-avatars { display: flex; align-items: center; }
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: -8px;
+  border: 2px solid var(--accent);
+}
+.avatar:first-child { margin-left: 0; }
+.avatar-plus { background: #fff; color: var(--accent-ink); border-color: #fff; }
+
+.scroll-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 56px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+.scroll-line { flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- Секции ---------- */
+.section { padding: 96px 0; }
+
+.intro-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
+}
+.intro-title {
+  font-size: clamp(40px, 6vw, 84px);
+  font-weight: 800;
+  line-height: 1.04;
+}
+.intro-title-strong { color: #fff; }
+.intro-title-dim { color: #5c5c5c; }
+.intro-text { max-width: 660px; margin-top: 28px; color: var(--muted); font-size: 18px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-top: 64px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.stat { padding: 32px 28px; border-left: 1px solid var(--line); }
+.stat:first-child { border-left: none; }
+.stat-value { font-size: 64px; font-weight: 800; color: var(--accent); line-height: 1; }
+.stat-label { margin-top: 12px; color: var(--muted); font-size: 15px; }
+
+.path { padding-top: 40px; }
+.path-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 18px;
+}
+.path-title { font-size: clamp(36px, 5vw, 72px); font-weight: 800; }
+.path-lead { max-width: 340px; color: var(--muted); font-size: 15px; }
+
+.path-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 56px;
+}
+.path-item { border-top: 1px solid var(--line); padding-top: 22px; }
+.path-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 48px;
+}
+.path-number { color: var(--accent); font-weight: 700; letter-spacing: .04em; }
+.path-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.path-item-title { font-size: 26px; font-weight: 800; line-height: 1.08; }
+.path-item-text { margin-top: 14px; color: var(--muted); font-size: 15px; }
+
+/* ---------- Приём заявок ---------- */
+.cta {
+  margin-top: 96px;
+  padding: 88px 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.cta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 48px;
+  align-items: center;
+}
+.kicker-dark { color: var(--accent-ink); }
+.cta-title { margin-top: 20px; font-size: clamp(44px, 6vw, 96px); font-weight: 800; color: var(--accent-ink); }
+.cta-text { max-width: 420px; margin-top: 20px; color: rgba(20, 20, 20, .72); font-size: 18px; }
+
+.cta-form {
+  background: #121212;
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 32px;
+}
+.cta-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 32px;
+}
+.cta-field {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: text;
+}
+.cta-field-wide { grid-column: 1 / -1; }
+.cta-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: #7a7a7a;
+}
+.cta-field input {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: #fff;
+  font-size: 16px;
+}
+.cta-field input:focus { outline: none; }
+.cta-field input::placeholder { color: #6b6b6b; }
+.cta-field:focus-within { border-color: var(--accent); }
+
+.cta-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 32px;
+}
+.cta-legal { max-width: 280px; color: #7a7a7a; font-size: 12px; }
+
+/* ---------- Подвал ---------- */
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding: 36px 0;
+}
+.footer-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.footer-note { margin-top: 10px; color: var(--dim); font-size: 13px; }
+.footer-contacts {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.footer-contacts a:hover { color: var(--accent); }
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+  .intro-grid { grid-template-columns: 1fr; gap: 20px; }
+  .path-grid { grid-template-columns: 1fr 1fr; }
+  .cta-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .site-nav { display: none; }
+  .header-actions .btn-text { display: none; }
+  .section { padding: 64px 0; }
+  .path-head { flex-direction: column; align-items: flex-start; }
+  .path-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr; }
+  .stat { border-left: none; border-top: 1px solid var(--line); }
+  .stat:first-child { border-top: none; }
+  .cta-fields { grid-template-columns: 1fr; }
+  .cta-bottom { flex-direction: column; align-items: flex-start; }
+  .footer-grid { flex-direction: column; align-items: flex-start; }
+  .hero-title { font-size: 96px; }
+}

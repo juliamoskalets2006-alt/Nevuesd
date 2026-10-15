@@ -5,11 +5,11 @@
  */
 import { expect, test } from '@playwright/test'
 
-test('главная страница показывает, что бэкенд и база работают', async ({ page }) => {
+test('главная страница открывается и показывает лендинг', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Приложение запущено' })).toBeVisible()
-  await expect(page.getByRole('status')).toHaveText('Бэкенд и база работают')
+  await expect(page.getByRole('heading', { level: 1, name: 'НЕвыезд' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Подать заявку' })).toBeVisible()
 })
 
 test('API доступно через фронт и видит базу', async ({ request }) => {
