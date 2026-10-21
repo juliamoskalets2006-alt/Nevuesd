@@ -2,10 +2,11 @@
  * Главная страница: что видит участник до входа в систему.
  *
  * Тесты держат содержание лендинга по макету: название, призывы к действию,
- * шаги пути участника, карточки ролей и форму приёма заявок. Переписали страницу —
- * обнови и эти проверки вместе с ней.
+ * шаги пути участника и форму заявки с подтверждением после отправки.
+ * Переписали страницу — обнови и эти проверки вместе с ней.
  */
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
 
 describe('Главная страница', () => {
@@ -15,11 +16,11 @@ describe('Главная страница', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'НЕвыезд' })).toBeInTheDocument()
   })
 
-  it('предлагает подать заявку и войти', () => {
+  it('предлагает подать заявку', () => {
     render(<App />)
 
-    expect(screen.getByRole('button', { name: 'Подать заявку' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Войти' })).toBeInTheDocument()
+    // «Подать заявку» есть и в меню шапки, и кнопкой справа — достаточно, что ссылки есть.
+    expect(screen.getAllByRole('link', { name: 'Подать заявку' }).length).toBeGreaterThan(0)
   })
 
   it('показывает четыре шага пути участника', () => {
@@ -30,10 +31,15 @@ describe('Главная страница', () => {
     }
   })
 
-  it('показывает форму приёма заявок', () => {
+  it('после отправки формы показывает подтверждение', async () => {
+    const user = userEvent.setup()
     render(<App />)
 
-    expect(screen.getByRole('heading', { name: 'Не оставайся дома.' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Начать анкету' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Как тебя зовут'), 'Иван Петров')
+    await user.type(screen.getByLabelText('Электронная почта'), 'ivan@example.com')
+    await user.type(screen.getByLabelText('Образовательная программа'), 'Дизайн')
+    await user.click(screen.getByRole('button', { name: 'Начать анкету' }))
+
+    expect(screen.getByRole('heading', { name: 'Начало положено' })).toBeInTheDocument()
   })
 })

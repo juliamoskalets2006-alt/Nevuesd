@@ -27,6 +27,10 @@ playwright-report/
 tmp/
 *.log
 
+# Выгрузка макета Figma Make: нужна только локально при переносе дизайна.
+# Ассеты, которые нужны приложению, скопированы в frontend/public/.
+design/
+
 # Мусор macOS и Windows
 .DS_Store
 Thumbs.db
