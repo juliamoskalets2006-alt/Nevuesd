@@ -14,37 +14,10 @@
  * «Начало положено». Когда появится API заявок, submit заменить на запрос.
  */
 import { useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-
-function ArrowUpRight({ className = 'icon' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
-      <path
-        d="M7 17 17 7M8 7h9v9"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  )
-}
-
-function Icon({ children, className = 'icon' }: { children: ReactNode; className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
-      {children}
-    </svg>
-  )
-}
-
-function Logo() {
-  return (
-    <a className="logo" href="#top" aria-label="НЕвыезд — на главную">
-      <img alt="НЕвыезд" height="210" src="/nevyezd-logo.png" width="947" />
-    </a>
-  )
-}
+import type { FormEvent } from 'react'
+import { ArrowUpRight, Icon } from '../components/Icons.tsx'
+import Logo from '../components/Logo.tsx'
+import GallerySection from '../sections/GallerySection.tsx'
 
 const STEPS = [
   { number: '01', title: 'Подай заявку', text: 'Заполни короткую анкету и расскажи немного о себе.' },
@@ -64,6 +37,7 @@ const PARTICIPANTS = ['АМ', 'ИК', 'СВ']
 const MOBILE_LINKS = [
   ['О выезде', '#about'],
   ['Как всё устроено', '#journey'],
+  ['Фото', '#gallery'],
   ['Подать заявку', '#application'],
 ]
 
@@ -85,7 +59,7 @@ export default function Landing() {
           <nav className="site-nav" aria-label="Разделы страницы">
             <a className="nav-link" href="#about">О выезде</a>
             <a className="nav-link" href="#journey">Как всё устроено</a>
-            <a className="nav-link" href="#application">Подать заявку</a>
+            <a className="nav-link" href="#gallery">Фото</a>
           </nav>
 
           <div className="header-actions">
@@ -213,6 +187,8 @@ export default function Landing() {
           <div className="signal-lines" aria-hidden="true" />
           <div className="section-wisp" aria-hidden="true" />
           <div className="section-sparks" aria-hidden="true" />
+          <div className="ambient-glow about-glow" aria-hidden="true" />
+          <div className="mystic-flame about-flame" aria-hidden="true" />
           <div className="orbital-accent" aria-hidden="true" />
 
           <div className="section-inner">
@@ -245,6 +221,7 @@ export default function Landing() {
           <div className="ambient-glow" aria-hidden="true" />
           <div className="flame-blur" aria-hidden="true" />
           <div className="section-sparks section-sparks-flip" aria-hidden="true" />
+          <div className="mystic-flame journey-flame" aria-hidden="true" />
           <div className="orbital-accent" aria-hidden="true" />
 
           <div className="section-inner">
@@ -272,6 +249,8 @@ export default function Landing() {
             </div>
           </div>
         </section>
+
+        <GallerySection />
 
         <section className="cta" id="application">
           <div className="cta-watermark" aria-hidden="true">НЕ</div>

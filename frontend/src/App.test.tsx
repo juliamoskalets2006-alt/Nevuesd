@@ -23,6 +23,13 @@ describe('Главная страница', () => {
     expect(screen.getAllByRole('link', { name: 'Подать заявку' }).length).toBeGreaterThan(0)
   })
 
+  it('ведёт к секции фото', () => {
+    render(<App />)
+
+    expect(screen.getByRole('link', { name: 'Фото' })).toHaveAttribute('href', '#gallery')
+    expect(screen.getByRole('heading', { level: 2, name: /Моменты/ })).toBeInTheDocument()
+  })
+
   it('показывает четыре шага пути участника', () => {
     render(<App />)
 

@@ -24,6 +24,27 @@ test('форма заявки показывает подтверждение п
   await expect(page.getByRole('heading', { name: 'Начало положено' })).toBeVisible()
 })
 
+test('секция фото открывается по ссылке и кадр раскрывается', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Фото', exact: true }).click()
+
+  await expect(page).toHaveURL(/#gallery$/)
+  await expect(page.getByRole('heading', { level: 2, name: /Моменты/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Открыть фотографию: Первые испытания' }).click()
+  await expect(page.getByRole('dialog', { name: 'Просмотр фотографии' })).toBeVisible()
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+  await page.waitForTimeout(800)
+
+  const scrollBefore = await page.evaluate(() => window.scrollY)
+  await page.mouse.wheel(0, 1200)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+
+  await page.getByRole('button', { name: 'Закрыть фотографию' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('body')).toHaveCSS('overflow', 'visible')
+})
+
 test('API доступно через фронт и видит базу', async ({ request }) => {
   const response = await request.get('/api/health')
 
