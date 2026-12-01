@@ -4,9 +4,6 @@
  * Открывается по `#apply` с главной: из шапки, нижнего блока заявки и мобильного
  * меню. Фон повторяет первый экран лендинга (пламя, звёзды, ленты), но закреплён
  * за вьюпортом — анкета прокручивается поверх него.
- *
- * AI: отправка пока локальная, без API. После подключения бэкенда submit должен
- * уйти в POST /api/applications, а блок успеха — показываться по ответу сервера.
  */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -20,10 +17,57 @@ type ApplicationPageProps = {
 export default function ApplicationPage({ onHome }: ApplicationPageProps) {
   const [health, setHealth] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const submitApplication = (event: FormEvent<HTMLFormElement>) => {
+  const submitApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSubmitted(true)
+    setError(null)
+    setIsSubmitting(true)
+
+    const form = event.currentTarget
+    const formData = new FormData(form)
+
+    const payload = {
+      fullName: formData.get('fullName'),
+      birthDate: formData.get('birthDate'),
+      age: Number(formData.get('age')),
+      course: formData.get('course'),
+      telegram: formData.get('telegram'),
+      vk: formData.get('vk') || null,
+      organizations: formData.get('organizations') || null,
+      source: formData.get('source') || null,
+      motivation: formData.get('motivation'),
+      facts: formData.get('facts'),
+      meme: formData.get('meme') || null,
+      visited: formData.get('visited'),
+      fee: formData.get('fee'),
+      health: formData.get('health'),
+      healthDetails: formData.get('healthDetails') || null,
+      consentSchool: formData.get('consentSchool') === 'on',
+      consentResponsibility: formData.get('consentResponsibility') === 'on',
+      consentRefund: formData.get('consentRefund') === 'on',
+    }
+
+    try {
+      const response = await fetch('/api/applications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      if (!response.ok) {
+        throw new Error('Не удалось отправить заявку. Попробуйте ещё раз.')
+      }
+
+      setSubmitted(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Произошла ошибка при отправке')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -75,6 +119,12 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
             </p>
             <p className="apply-note">Поля со звёздочкой обязательны.</p>
           </div>
+
+          {error && (
+            <div className="apply-error" role="alert" style={{ color: '#ff6b6b', marginBottom: '1.5rem', fontWeight: 500 }}>
+              {error}
+            </div>
+          )}
 
           {submitted ? (
             <div className="apply-success" role="status">
@@ -357,8 +407,8 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
                 <p className="apply-legal">
                   Нажимая кнопку, ты подтверждаешь, что ответы заполнены верно.
                 </p>
-                <button className="btn-cta apply-submit-button" type="submit">
-                  Отправить заявку
+                <button className="btn-cta apply-submit-button" disabled={isSubmitting} type="submit">
+                  {isSubmitting ? 'Отправка...' : 'Отправить заявку'}
                   <ArrowUpRight className="icon icon-sm" />
                 </button>
               </div>
