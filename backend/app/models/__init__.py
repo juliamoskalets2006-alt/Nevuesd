@@ -5,5 +5,6 @@
 """
 
 from app.db import Base
+from app.models.application import Application, ApplicationConsent
 
-__all__ = ["Base"]
+__all__ = ["Base", "Application", "ApplicationConsent"]

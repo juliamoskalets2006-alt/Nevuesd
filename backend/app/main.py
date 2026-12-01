@@ -13,8 +13,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DbSession
+from app.routers import applications
 
 app = FastAPI(title="API приложения", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+app.include_router(applications.router)
 
 
 class Health(BaseModel):
