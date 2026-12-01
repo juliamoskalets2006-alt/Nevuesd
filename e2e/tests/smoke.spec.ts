@@ -1,6 +1,6 @@
 /**
  * Дымовой e2e: приложение открывается, цепочка «фронт → бэкенд → база» работает,
- * и форма заявки показывает подтверждение после отправки.
+ * кнопки заявки открывают полную анкету, фотоархив раскрывает кадр.
  *
  * Если первый тест красный, остальные e2e смотреть бессмысленно — стек не поднялся.
  */
@@ -11,17 +11,6 @@ test('главная страница открывается и показыва
 
   await expect(page.getByRole('heading', { level: 1, name: 'НЕвыезд' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Подать заявку' }).first()).toBeVisible()
-})
-
-test('форма заявки показывает подтверждение после отправки', async ({ page }) => {
-  await page.goto('/')
-
-  await page.getByLabel('Как тебя зовут').fill('Иван Петров')
-  await page.getByLabel('Электронная почта').fill('ivan@example.com')
-  await page.getByLabel('Образовательная программа').fill('Дизайн')
-  await page.getByRole('button', { name: 'Начать анкету' }).click()
-
-  await expect(page.getByRole('heading', { name: 'Начало положено' })).toBeVisible()
 })
 
 test('секция фото открывается по ссылке и кадр раскрывается', async ({ page }) => {
@@ -43,6 +32,30 @@ test('секция фото открывается по ссылке и кадр
   await page.getByRole('button', { name: 'Закрыть фотографию' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('body')).toHaveCSS('overflow', 'visible')
+})
+
+test('кнопка «Подать заявку» открывает полную анкету', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Подать заявку', exact: true }).click()
+
+  await expect(page).toHaveURL(/#apply$/)
+  await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
+  await expect(page.getByLabel(/ФИО/)).toBeVisible()
+
+  const health = page.getByRole('group', { name: /Есть ли у тебя хронические заболевания/ })
+  await health.getByLabel('Да', { exact: true }).check()
+  await expect(page.getByLabel(/Другое/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'На главную', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'НЕвыезд' })).toBeVisible()
+})
+
+test('кнопка «Начать анкету» открывает полную анкету', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: /Начать/ }).click()
+
+  await expect(page).toHaveURL(/#apply$/)
+  await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
 })
 
 test('API доступно через фронт и видит базу', async ({ request }) => {

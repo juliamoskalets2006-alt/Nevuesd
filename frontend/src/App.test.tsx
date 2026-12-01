@@ -10,6 +10,10 @@ import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
 
 describe('Главная страница', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname)
+  })
+
   it('показывает название продукта', () => {
     render(<App />)
 
@@ -19,8 +23,7 @@ describe('Главная страница', () => {
   it('предлагает подать заявку', () => {
     render(<App />)
 
-    // «Подать заявку» есть и в меню шапки, и кнопкой справа — достаточно, что ссылки есть.
-    expect(screen.getAllByRole('link', { name: 'Подать заявку' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'Подать заявку' })).toHaveAttribute('href', '#apply')
   })
 
   it('ведёт к секции фото', () => {
@@ -28,6 +31,17 @@ describe('Главная страница', () => {
 
     expect(screen.getByRole('link', { name: 'Фото' })).toHaveAttribute('href', '#gallery')
     expect(screen.getByRole('heading', { level: 2, name: /Моменты/ })).toBeInTheDocument()
+  })
+
+  it('показывает апрельские даты и обновлённые шаги пути', () => {
+    render(<App />)
+
+    expect(screen.getByText('24–25 апреля')).toBeInTheDocument()
+    expect(screen.getByText('Приём заявок до 10 апреля')).toBeInTheDocument()
+    expect(screen.getByText('Организаторы свяжутся с тобой.')).toBeInTheDocument()
+    expect(
+      screen.getByText('После распределения узнаешь участников и куратора.'),
+    ).toBeInTheDocument()
   })
 
   it('показывает четыре шага пути участника', () => {
@@ -38,15 +52,19 @@ describe('Главная страница', () => {
     }
   })
 
-  it('после отправки формы показывает подтверждение', async () => {
+  it('по кнопке «Начать анкету» открывает полную анкету', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.type(screen.getByLabelText('Как тебя зовут'), 'Иван Петров')
-    await user.type(screen.getByLabelText('Электронная почта'), 'ivan@example.com')
-    await user.type(screen.getByLabelText('Образовательная программа'), 'Дизайн')
-    await user.click(screen.getByRole('button', { name: 'Начать анкету' }))
+    await user.click(screen.getByRole('link', { name: /Начать/ }))
 
-    expect(screen.getByRole('heading', { name: 'Начало положено' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeInTheDocument()
+  })
+
+  it('по адресу #apply открывает анкету', () => {
+    window.location.hash = '#apply'
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeInTheDocument()
   })
 })

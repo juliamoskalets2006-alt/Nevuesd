@@ -14,15 +14,14 @@
  * «Начало положено». Когда появится API заявок, submit заменить на запрос.
  */
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { ArrowUpRight, Icon } from '../components/Icons.tsx'
 import Logo from '../components/Logo.tsx'
 import GallerySection from '../sections/GallerySection.tsx'
 
 const STEPS = [
   { number: '01', title: 'Подай заявку', text: 'Заполни короткую анкету и расскажи немного о себе.' },
-  { number: '02', title: 'Дождись решения', text: 'Статус заявки появится в личном кабинете.' },
-  { number: '03', title: 'Найди свою команду', text: 'После распределения увидишь участников и куратора.' },
+  { number: '02', title: 'Дождись решения', text: 'Организаторы свяжутся с тобой.' },
+  { number: '03', title: 'Найди свою команду', text: 'После распределения узнаешь участников и куратора.' },
   { number: '04', title: 'Поехали', text: 'Получай оргинформацию и готовься к главному уикенду.' },
 ]
 
@@ -38,17 +37,11 @@ const MOBILE_LINKS = [
   ['О выезде', '#about'],
   ['Как всё устроено', '#journey'],
   ['Фото', '#gallery'],
-  ['Подать заявку', '#application'],
+  ['Подать заявку', '#apply'],
 ]
 
-export default function Landing() {
+export default function Landing({ onApply }: { onApply: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-
-  const submitApplication = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setSubmitted(true)
-  }
 
   return (
     <div className="page" id="top">
@@ -63,7 +56,14 @@ export default function Landing() {
           </nav>
 
           <div className="header-actions">
-            <a className="btn-cta" href="#application">
+            <a
+              className="btn-cta"
+              href="#apply"
+              onClick={(event) => {
+                event.preventDefault()
+                onApply()
+              }}
+            >
               Подать заявку
               <ArrowUpRight className="icon icon-sm" />
             </a>
@@ -86,7 +86,19 @@ export default function Landing() {
         {menuOpen && (
           <nav className="mobile-nav" aria-label="Мобильное меню">
             {MOBILE_LINKS.map(([label, href]) => (
-              <a href={href} key={href} onClick={() => setMenuOpen(false)}>{label}</a>
+              <a
+                href={href}
+                key={href}
+                onClick={(event) => {
+                  setMenuOpen(false)
+                  if (href === '#apply') {
+                    event.preventDefault()
+                    onApply()
+                  }
+                }}
+              >
+                {label}
+              </a>
             ))}
           </nav>
         )}
@@ -144,7 +156,7 @@ export default function Landing() {
                       />
                     </Icon>
                     <p className="hero-fact-label">Когда</p>
-                    <p className="hero-fact-value">24–25 окт</p>
+                    <p className="hero-fact-value">24–25 апреля</p>
                   </div>
                   <div className="hero-fact">
                     <Icon className="icon hero-fact-icon">
@@ -259,64 +271,31 @@ export default function Landing() {
           <div className="dark-sparks" aria-hidden="true" />
           <div className="orbital-accent orbital-accent-dark" aria-hidden="true" />
 
-          <div className="section-inner cta-grid">
-            <div>
-              <p className="cta-kicker">Приём заявок до 10 октября</p>
-              <h2 className="cta-title">
-                Не оставайся
-                <br />
-                дома.
-              </h2>
-              <p className="cta-text">
-                Выезд только для совершеннолетних участников.
-              </p>
-            </div>
+          <div className="section-inner cta-centered">
+            <p className="cta-kicker">Приём заявок до 10 апреля</p>
+            <h2 className="cta-title">
+              Не оставайся
+              <br />
+              дома.
+            </h2>
 
-            {submitted ? (
-              <div className="cta-success">
-                <span className="success-icon">
-                  <Icon className="icon">
-                    <path
-                      d="m5 12 4 4L19 6"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                    />
-                  </Icon>
-                </span>
-                <div>
-                  <h3>Начало положено</h3>
-                  <p>Мы получили твои данные — скоро свяжемся с тобой.</p>
-                </div>
-              </div>
-            ) : (
-              <form className="cta-form" onSubmit={submitApplication}>
-                <div className="form-grid">
-                  <label className="form-field">
-                    <span>Как тебя зовут</span>
-                    <input name="name" placeholder="Имя и фамилия" required type="text" />
-                  </label>
-                  <label className="form-field">
-                    <span>Электронная почта</span>
-                    <input name="email" placeholder="name@example.com" required type="email" />
-                  </label>
-                </div>
-                <label className="form-field form-field-wide">
-                  <span>Образовательная программа</span>
-                  <input name="program" placeholder="Например, Дизайн" required type="text" />
-                </label>
-                <div className="form-bottom">
-                  <p className="form-legal">
-                    Нажимая кнопку, ты соглашаешься с обработкой персональных данных.
-                  </p>
-                  <button className="btn-cta" type="submit">
-                    Начать анкету
-                    <ArrowUpRight className="icon icon-sm" />
-                  </button>
-                </div>
-              </form>
-            )}
+            <a
+              className="cta-start"
+              href="#apply"
+              onClick={(event) => {
+                event.preventDefault()
+                onApply()
+              }}
+            >
+              <span className="cta-start-title">Начать анкету</span>
+              <span className="cta-start-arrow-wrap">
+                <ArrowUpRight className="icon cta-start-arrow" />
+              </span>
+            </a>
+
+            <p className="cta-text">
+              Выезд только для совершеннолетних участников.
+            </p>
           </div>
         </section>
       </main>
