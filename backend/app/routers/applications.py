@@ -1,6 +1,7 @@
 """API эндпоинты для заявок участников."""
 
 from datetime import date, datetime
+
 from fastapi import APIRouter, status
 from pydantic import BaseModel, Field
 
@@ -43,7 +44,11 @@ class ApplicationResponse(BaseModel):
     status: str = "ok"
 
 
-@router.post("/applications", response_model=ApplicationResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/applications",
+    response_model=ApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_application(data: ApplicationCreate, db: DbSession) -> ApplicationResponse:
     """Создать новую заявку участника с согласиями."""
     application = Application(

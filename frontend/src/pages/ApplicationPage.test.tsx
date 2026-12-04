@@ -4,7 +4,7 @@
  * Тесты держат сценарий: страница показывает все вопросы, «Другое» появляется
  * только при выборе «Да» в здоровье, после отправки показывается подтверждение.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ApplicationPage from './ApplicationPage.tsx'
 
@@ -52,12 +52,37 @@ describe('Полная анкета', () => {
     expect(screen.queryByLabelText(/Другое/)).not.toBeInTheDocument()
   })
 
-  it('показывает подтверждение после отправки', () => {
+  it('показывает подтверждение после отправки', async () => {
+    const user = userEvent.setup()
     render(<ApplicationPage onHome={() => {}} />)
 
-    fireEvent.submit(screen.getByRole('form', { name: 'Анкета участника' }))
+    await user.type(screen.getByLabelText(/ФИО/), 'Иванов Иван Иванович')
+    await user.type(screen.getByLabelText(/Дата рождения/), '2004-05-12')
+    await user.type(screen.getByLabelText(/Количество полных лет/), '20')
+    await user.type(screen.getByLabelText(/Курс и направление/), '22ПИ-1')
+    await user.type(screen.getByLabelText(/Ссылка на аккаунт в ТГ/), 'https://t.me/test')
 
-    expect(screen.getByRole('heading', { name: 'Анкета заполнена' })).toBeInTheDocument()
+    const visitedGroup = screen.getByRole('group', { name: /Был\(а\) ли ты уже на НЕвыезде/ })
+    await user.click(within(visitedGroup).getByLabelText('Нет'))
+
+    const feeGroup = screen.getByRole('group', { name: /Готов\(а\) ли ты внести организационный взнос/ })
+    await user.click(within(feeGroup).getByLabelText('Да'))
+
+    const healthGroup = screen.getByRole('group', { name: /Есть ли у тебя хронические заболевания/ })
+    await user.click(within(healthGroup).getByLabelText('Нет'))
+
+    await user.type(screen.getByLabelText(/Почему ты хочешь поехать/), 'Хочу поехать')
+    await user.type(screen.getByLabelText(/Три необычных факта/), 'Факты о себе')
+
+    await user.click(screen.getByLabelText(/Я понимаю, что НЕвыезд/))
+    await user.click(screen.getByLabelText(/Я согласен\(а\) полностью нести ответственность/))
+    await user.click(screen.getByLabelText(/Если ты сообщаешь о пропуске выезда/))
+
+    await user.click(screen.getByRole('button', { name: /Отправить заявку/ }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Анкета заполнена' })).toBeInTheDocument()
+    })
   })
 
   it('возвращает на главную по ссылке', async () => {

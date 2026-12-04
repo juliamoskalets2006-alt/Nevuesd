@@ -1,6 +1,7 @@
 """Модель заявки участника и согласий."""
 
 from datetime import date, datetime
+
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,7 +32,10 @@ class Application(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     consents: Mapped["ApplicationConsent"] = relationship(
-        "ApplicationConsent", back_populates="application", cascade="all, delete-orphan", uselist=False
+        "ApplicationConsent",
+        back_populates="application",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
 
 
