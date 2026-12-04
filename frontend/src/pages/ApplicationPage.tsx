@@ -5,7 +5,7 @@
  * меню. Фон повторяет первый экран лендинга (пламя, звёзды, ленты), но закреплён
  * за вьюпортом — анкета прокручивается поверх него.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, Icon } from '../components/Icons.tsx'
 import Logo from '../components/Logo.tsx'
@@ -19,9 +19,16 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // AI: ref срабатывает раньше перерисовки. Двойной клик или Enter до disabled
+  // не должны отправить вторую заявку — состояние isSubmitting для этого медленное.
+  const submittingRef = useRef(false)
 
   const submitApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (submittingRef.current) {
+      return
+    }
+    submittingRef.current = true
     setError(null)
     setIsSubmitting(true)
 
@@ -59,6 +66,11 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
       })
 
       if (!response.ok) {
+        // AI: 422 — ошибки валидации полей, показываем общую подсказку. Остальные
+        // коды — общая фраза, чтобы внутренние детали сервера не попали на экран.
+        if (response.status === 422) {
+          throw new Error('Проверьте заполнение полей анкеты и попробуйте снова.')
+        }
         throw new Error('Не удалось отправить заявку. Попробуйте ещё раз.')
       }
 
@@ -66,6 +78,7 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Произошла ошибка при отправке')
     } finally {
+      submittingRef.current = false
       setIsSubmitting(false)
     }
   }

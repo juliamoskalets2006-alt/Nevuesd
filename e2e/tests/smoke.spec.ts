@@ -58,6 +58,37 @@ test('кнопка «Начать анкету» открывает полную
   await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
 })
 
+test('полная анкета отправляется и показывает подтверждение', async ({ page }) => {
+  await page.goto('/#apply')
+  await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
+
+  await page.getByLabel(/ФИО/).fill('Е2Е Тест Тестович')
+  await page.getByLabel(/Дата рождения/).fill('2004-05-12')
+  await page.getByLabel(/Количество полных лет/).fill('20')
+  await page.getByLabel(/Курс и направление/).fill('22ПИ-1')
+  await page.getByLabel(/Ссылка на аккаунт в ТГ/).fill('https://t.me/e2e_test')
+
+  const visited = page.getByRole('group', { name: /Был\(а\) ли ты уже на НЕвыезде/ })
+  await visited.getByLabel('Нет', { exact: true }).check()
+
+  const fee = page.getByRole('group', { name: /Готов\(а\) ли ты внести организационный взнос/ })
+  await fee.getByLabel('Да', { exact: true }).check()
+
+  const health = page.getByRole('group', { name: /Есть ли у тебя хронические заболевания/ })
+  await health.getByLabel('Нет', { exact: true }).check()
+
+  await page.getByLabel(/Почему ты хочешь поехать/).fill('Хочу на НЕвыезд')
+  await page.getByLabel(/Три необычных факта/).fill('Первый, второй, третий')
+
+  await page.getByLabel(/Я понимаю, что НЕвыезд/).check()
+  await page.getByLabel(/Я согласен\(а\) полностью/).check()
+  await page.getByLabel(/Если ты сообщаешь/).check()
+
+  await page.getByRole('button', { name: /Отправить заявку/ }).click()
+
+  await expect(page.getByRole('heading', { name: 'Анкета заполнена' })).toBeVisible()
+})
+
 test('API доступно через фронт и видит базу', async ({ request }) => {
   const response = await request.get('/api/health')
 

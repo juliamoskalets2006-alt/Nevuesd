@@ -1,11 +1,16 @@
 """Модель заявки участника и согласий."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+
+
+def _utcnow() -> datetime:
+    """Текущее время UTC без tzinfo: колонка DateTime хранит naive-значение."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class Application(Base):
@@ -29,7 +34,7 @@ class Application(Base):
     fee: Mapped[str] = mapped_column(String(10), nullable=False)
     health: Mapped[str] = mapped_column(String(10), nullable=False)
     health_details: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
 
     consents: Mapped["ApplicationConsent"] = relationship(
         "ApplicationConsent",
