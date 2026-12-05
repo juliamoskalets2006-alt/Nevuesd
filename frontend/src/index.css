@@ -1855,7 +1855,7 @@ button, a { cursor: pointer; }
 }
 
 /* ---------- Навигация кабинета ---------- */
-.dashboard-nav { display: flex; align-items: center; gap: 6px; }
+.dashboard-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .dashboard-nav-link {
   padding: 8px 14px;
   border-radius: 999px;
@@ -2145,3 +2145,39 @@ a.team-name:hover { color: var(--orange); }
   line-height: 1.55;
 }
 .participant-notice strong { color: #fff; }
+
+/* ---------- Объявления ---------- */
+.announcement-form-panel h2,
+.teams-panel #announcements-list-title { margin-bottom: 16px; font-size: 22px; font-weight: 800; }
+.announcement-form { display: grid; gap: 12px; }
+.announcement-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  outline: 0;
+  background: rgba(255, 255, 255, .03);
+  color: #fff;
+  font: inherit;
+  resize: vertical;
+}
+.announcement-form textarea:focus { border-color: var(--orange); }
+.announcement-list { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.announcement-card {
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .02);
+}
+.announcement-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.announcement-head h2, .announcement-head h3 { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+.announcement-body {
+  margin-top: 10px;
+  color: rgba(255, 255, 255, .78);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.announcement-card .team-meta { margin-top: 10px; }
+.announcement-card .team-row-actions { margin-top: 14px; }

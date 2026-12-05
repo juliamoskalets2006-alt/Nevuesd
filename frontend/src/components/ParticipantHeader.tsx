@@ -23,6 +23,9 @@ export default function ParticipantHeader({
           <span className="dashboard-user">
             Вы вошли как <strong>{fullName}</strong>
           </span>
+          <a className="dashboard-home-link" href="/participant/announcements">
+            Объявления
+          </a>
           <a className="dashboard-home-link" href="/">
             На главную
           </a>

@@ -5,12 +5,13 @@
 и модель, поменянную без миграции.
 """
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import inspect, text
+from sqlalchemy import CheckConstraint, inspect, text
 
 
 def test_single_head(alembic_config: Config) -> None:
@@ -314,3 +315,137 @@ def test_participant_schema_and_no_seeded_accounts() -> None:
             text("SELECT count(*) FROM participant_accounts")
         ).scalar_one()
     assert account_count == 0
+
+
+def test_announcements_schema_and_no_seeded_rows() -> None:
+    """Объявления создаются только организатором; CHECK/FK/индексы на месте."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+    checks = {constraint["name"] for constraint in inspector.get_check_constraints("announcements")}
+    assert {
+        "ck_announcements_audience_valid",
+        "ck_announcements_status_valid",
+        "ck_announcements_audience_team_matches",
+    } <= checks
+
+    fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("announcements")
+    }
+    assert ("organizers", "RESTRICT") in fks
+    assert ("teams", "CASCADE") in fks
+
+    indexes = {index["name"] for index in inspector.get_indexes("announcements")}
+    assert {
+        "ix_announcements_organizer_id",
+        "ix_announcements_team_id",
+        "ix_announcements_status_published_at",
+    } <= indexes
+
+    with engine.connect() as connection:
+        count = connection.execute(text("SELECT count(*) FROM announcements")).scalar_one()
+    assert count == 0
+
+
+def test_status_announcements_schema_and_recipients() -> None:
+    """Получатели статусных объявлений хранятся отдельной таблицей, без seed."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+    columns = {column["name"]: column for column in inspector.get_columns("announcements")}
+    assert columns["target_status"]["nullable"] is True
+
+    checks = {constraint["name"] for constraint in inspector.get_check_constraints("announcements")}
+    assert {
+        "ck_announcements_audience_valid",
+        "ck_announcements_audience_team_matches",
+        "ck_announcements_target_status_valid",
+    } <= checks
+
+    from app.models.announcement import Announcement
+
+    model_checks = {}
+    for constraint in Announcement.__table__.constraints:
+        if not isinstance(constraint, CheckConstraint):
+            continue
+        name = str(constraint.name)
+        model_checks[name if name.startswith("ck_") else f"ck_announcements_{name}"] = str(
+            constraint.sqltext
+        )
+    assert set(model_checks) == checks
+    assert "target_status" in model_checks["ck_announcements_audience_team_matches"]
+    assert "target_status" in model_checks["ck_announcements_target_status_valid"]
+
+    uniques = {
+        constraint["name"]
+        for constraint in inspector.get_unique_constraints("announcement_recipients")
+    }
+    assert "uq_announcement_recipients_pair" in uniques
+
+    fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("announcement_recipients")
+    }
+    assert ("announcements", "CASCADE") in fks
+    assert ("participant_accounts", "CASCADE") in fks
+
+    with engine.connect() as connection:
+        count = connection.execute(
+            text("SELECT count(*) FROM announcement_recipients")
+        ).scalar_one()
+    assert count == 0
+
+
+def test_downgrade_is_blocked_when_status_announcements_exist(
+    alembic_config: Config,
+) -> None:
+    """Downgrade не удаляет статусные объявления и прерывается до DDL."""
+    from app.db import engine
+
+    with engine.begin() as connection:
+        organizer_id = connection.execute(
+            text(
+                "INSERT INTO organizers (login, password_hash, is_active, created_at) "
+                "VALUES ('migration-status-check', 'unused', true, now()) RETURNING id"
+            )
+        ).scalar_one()
+        announcement_id = connection.execute(
+            text(
+                "INSERT INTO announcements "
+                "(organizer_id, title, body, audience, target_status, status, "
+                "created_at, published_at) VALUES "
+                "(:organizer_id, 'Статусное', 'Текст', 'status', 'new', 'published', "
+                "now(), now()) RETURNING id"
+            ),
+            {"organizer_id": organizer_id},
+        ).scalar_one()
+
+    try:
+        with pytest.raises(RuntimeError, match="статусные объявления"):
+            command.downgrade(alembic_config, "c6ddb5b7df10")
+
+        with engine.connect() as connection:
+            stored = connection.execute(
+                text("SELECT audience, target_status FROM announcements WHERE id = :id"),
+                {"id": announcement_id},
+            ).one()
+            column = connection.execute(
+                text(
+                    "SELECT 1 FROM information_schema.columns "
+                    "WHERE table_name = 'announcements' AND column_name = 'target_status'"
+                )
+            ).scalar_one_or_none()
+        assert stored == ("status", "new")
+        assert column == 1
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM announcements WHERE id = :id"),
+                {"id": announcement_id},
+            )
+            connection.execute(
+                text("DELETE FROM organizers WHERE id = :id"),
+                {"id": organizer_id},
+            )
+        command.upgrade(alembic_config, "head")

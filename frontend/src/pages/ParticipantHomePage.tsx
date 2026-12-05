@@ -16,6 +16,7 @@ type LoadError = { message: string; key: string }
 type ParticipantHomePageProps = {
   onOpenApplication: () => void
   onChangePassword: () => void
+  onAnnouncements: () => void
   onLoggedOut: () => void
 }
 
@@ -27,6 +28,7 @@ function formatDate(value: string): string {
 export default function ParticipantHomePage({
   onOpenApplication,
   onChangePassword,
+  onAnnouncements,
   onLoggedOut,
 }: ParticipantHomePageProps) {
   const { participant, logout, refresh } = useParticipantAuth()
@@ -128,6 +130,7 @@ export default function ParticipantHomePage({
             </p>
             <div className="participant-actions">
               <button className="btn-cta" onClick={onOpenApplication} type="button">Моя анкета</button>
+              <button className="dashboard-page-button" onClick={onAnnouncements} type="button">Объявления</button>
               <button className="dashboard-page-button" onClick={onChangePassword} type="button">Изменить пароль</button>
             </div>
           </section>

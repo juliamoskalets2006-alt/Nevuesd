@@ -5,6 +5,12 @@
 """
 
 from app.db import Base
+from app.models.announcement import (
+    Announcement,
+    AnnouncementAudience,
+    AnnouncementRecipient,
+    AnnouncementStatus,
+)
 from app.models.application import (
     Application,
     ApplicationConsent,
@@ -22,6 +28,10 @@ __all__ = [
     "ApplicationConsent",
     "ApplicationStatus",
     "ApplicationStatusHistory",
+    "Announcement",
+    "AnnouncementAudience",
+    "AnnouncementRecipient",
+    "AnnouncementStatus",
     "Curator",
     "CuratorSession",
     "Organizer",

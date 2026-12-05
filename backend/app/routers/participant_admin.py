@@ -16,7 +16,7 @@ from sqlalchemy.orm import selectinload
 from app.db import DbSession
 from app.models.application import Application
 from app.models.organizer import Organizer, OrganizerSession
-from app.models.participant import ParticipantSession
+from app.models.participant import ParticipantAccount, ParticipantSession
 from app.routers.auth import get_current_organizer, require_csrf
 from app.security import hash_password
 
@@ -81,6 +81,11 @@ def set_participant_active(
     application = _application_with_account(db, application_id)
     account = application.participant_account
     assert account is not None
+    # AI: блокируем аккаунт, чтобы публикация статусного объявления не увидела
+    # is_active=true параллельно с деактивацией.
+    account = db.execute(
+        select(ParticipantAccount).where(ParticipantAccount.id == account.id).with_for_update()
+    ).scalar_one()
     if not data.is_active:
         db.execute(
             update(ParticipantSession)

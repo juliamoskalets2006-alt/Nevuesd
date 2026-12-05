@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DbSession
 from app.routers import (
+    announcements,
     applications,
     auth,
     curator,
@@ -34,6 +35,8 @@ app.include_router(curators.router)
 app.include_router(curator.router)
 app.include_router(participant.router)
 app.include_router(participant_admin.router)
+app.include_router(announcements.organizer_router)
+app.include_router(announcements.participant_router)
 
 
 class Health(BaseModel):

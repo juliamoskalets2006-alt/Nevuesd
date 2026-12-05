@@ -85,4 +85,9 @@ export const handlers = [
   http.post('/api/organizer/applications/:id/participant-account/password', () =>
     HttpResponse.json({ detail: 'Личный кабинет не создан' }, { status: 404 }),
   ),
+  http.get('/api/organizer/announcements', () => HttpResponse.json({ items: [] })),
+  http.post('/api/organizer/announcements', () =>
+    HttpResponse.json({ detail: 'Не найдено' }, { status: 404 }),
+  ),
+  http.get('/api/participant/announcements', () => HttpResponse.json({ items: [] })),
 ]
