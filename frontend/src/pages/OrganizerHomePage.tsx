@@ -15,15 +15,10 @@ import type {
 } from '../api/organizer.ts'
 import { useAuth } from '../auth/authContext.ts'
 import Logo from '../components/Logo.tsx'
+import { STATUS_LABELS, STATUS_OPTIONS } from './applicationStatus.ts'
 
 const PAGE_SIZE = 10
-
-const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  new: 'Новая',
-  under_review: 'На рассмотрении',
-  approved: 'Одобрена',
-  rejected: 'Отклонена',
-}
+const LIST_STATE_KEY = 'organizer-applications-list'
 
 type LoadedApplications = ApplicationList & { key: string }
 
@@ -32,13 +27,33 @@ type LoadError = {
   key: string
 }
 
-const STATUS_OPTIONS: Array<{ value: ApplicationStatus | ''; label: string }> = [
-  { value: '', label: 'Все статусы' },
-  { value: 'new', label: STATUS_LABELS.new },
-  { value: 'under_review', label: STATUS_LABELS.under_review },
-  { value: 'approved', label: STATUS_LABELS.approved },
-  { value: 'rejected', label: STATUS_LABELS.rejected },
-]
+type ListState = {
+  search: string
+  status: ApplicationStatus | ''
+  offset: number
+}
+
+const EMPTY_LIST_STATE: ListState = { search: '', status: '', offset: 0 }
+
+function readListState(): ListState {
+  try {
+    const raw = sessionStorage.getItem(LIST_STATE_KEY)
+    if (!raw) return EMPTY_LIST_STATE
+    const parsed = JSON.parse(raw) as Partial<ListState>
+    const status =
+      parsed.status && STATUS_OPTIONS.some((option) => option.value === parsed.status)
+        ? parsed.status
+        : ''
+    return {
+      search: typeof parsed.search === 'string' ? parsed.search : '',
+      status,
+      offset:
+        typeof parsed.offset === 'number' && parsed.offset >= 0 ? parsed.offset : 0,
+    }
+  } catch {
+    return EMPTY_LIST_STATE
+  }
+}
 
 function formatDate(value: string): string {
   const date = value.slice(0, 10)
@@ -49,20 +64,35 @@ function formatDate(value: string): string {
 
 type OrganizerHomePageProps = {
   onLoggedOut: () => void
+  onOpenApplication: (applicationId: number) => void
 }
 
-export default function OrganizerHomePage({ onLoggedOut }: OrganizerHomePageProps) {
+export default function OrganizerHomePage({
+  onLoggedOut,
+  onOpenApplication,
+}: OrganizerHomePageProps) {
   const { organizer, logout, refresh } = useAuth()
-  const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<ApplicationStatus | ''>('')
-  const [offset, setOffset] = useState(0)
+  const [searchInput, setSearchInput] = useState(() => readListState().search)
+  const [search, setSearch] = useState(() => readListState().search)
+  const [status, setStatus] = useState<ApplicationStatus | ''>(() => readListState().status)
+  const [offset, setOffset] = useState(() => readListState().offset)
   const [data, setData] = useState<LoadedApplications | null>(null)
   const [error, setError] = useState<LoadError | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const requestKey = `${search}|${status}|${offset}|${reloadKey}`
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        LIST_STATE_KEY,
+        JSON.stringify({ search, status, offset } satisfies ListState),
+      )
+    } catch {
+      // Приватный режим браузера может запретить storage — фильтры просто не сохранятся.
+    }
+  }, [search, status, offset])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -115,6 +145,7 @@ export default function OrganizerHomePage({ onLoggedOut }: OrganizerHomePageProp
     setIsLoggingOut(true)
     try {
       await logout()
+      sessionStorage.removeItem(LIST_STATE_KEY)
       onLoggedOut()
     } catch (err) {
       setLogoutError(err instanceof Error ? err.message : 'Не удалось выйти. Попробуйте ещё раз.')
@@ -183,7 +214,11 @@ export default function OrganizerHomePage({ onLoggedOut }: OrganizerHomePageProp
 
         <section aria-label="Сводка по заявкам" className="dashboard-stats">
           {statCards.map((card) => (
-            <article className="dashboard-stat" key={card.label}>
+            <article
+              aria-label={`${card.label}: ${card.value ?? '—'}`}
+              className="dashboard-stat"
+              key={card.label}
+            >
               <p className="dashboard-stat-value">{card.value ?? '—'}</p>
               <p className="dashboard-stat-label">{card.label}</p>
             </article>
@@ -260,8 +295,24 @@ export default function OrganizerHomePage({ onLoggedOut }: OrganizerHomePageProp
                   </thead>
                   <tbody>
                     {items.map((application) => (
-                      <tr key={application.id}>
-                        <td data-label="ФИО">{application.full_name}</td>
+                      <tr
+                        className="applications-row"
+                        key={application.id}
+                        onClick={() => onOpenApplication(application.id)}
+                      >
+                        <td data-label="ФИО">
+                          <a
+                            className="application-name-link"
+                            href={`/organizer/applications/${application.id}`}
+                            onClick={(event) => {
+                              event.preventDefault()
+                              event.stopPropagation()
+                              onOpenApplication(application.id)
+                            }}
+                          >
+                            {application.full_name}
+                          </a>
+                        </td>
                         <td data-label="Курс">{application.course}</td>
                         <td data-label="Возраст">{application.age}</td>
                         <td data-label="Дата подачи">{formatDate(application.created_at)}</td>

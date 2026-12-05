@@ -123,3 +123,60 @@ SELECT
 WHERE NOT EXISTS (
     SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_gleb'
 );
+
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    health_details,
+    created_at,
+    status
+)
+SELECT
+    'E2E Дмитрий Обработка',
+    DATE '2004-05-05',
+    24,
+    'E2E-5',
+    'https://t.me/e2e_seed_dmitry',
+    'Синтетическая мотивация для обработки',
+    'Синтетические факты для обработки',
+    'no',
+    'yes',
+    'yes',
+    'Синтетическая аллергия',
+    TIMESTAMP '2026-01-05 10:00:00',
+    'new'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_dmitry'
+);
+
+-- Повторный e2e-прогон: возвращаем обрабатываемую заявку в исходное состояние.
+DELETE FROM application_status_history
+WHERE application_id = (
+    SELECT id FROM applications WHERE telegram = 'https://t.me/e2e_seed_dmitry'
+);
+
+UPDATE applications
+SET status = 'new'
+WHERE telegram = 'https://t.me/e2e_seed_dmitry';
+
+INSERT INTO application_consents (
+    application_id,
+    consent_school,
+    consent_responsibility,
+    consent_refund
+)
+SELECT id, true, true, true
+FROM applications
+WHERE telegram = 'https://t.me/e2e_seed_dmitry'
+ON CONFLICT (application_id) DO UPDATE
+SET consent_school = EXCLUDED.consent_school,
+    consent_responsibility = EXCLUDED.consent_responsibility,
+    consent_refund = EXCLUDED.consent_refund;

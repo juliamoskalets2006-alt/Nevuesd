@@ -123,3 +123,38 @@ def test_auth_tables_have_constraints_and_cascade() -> None:
     columns = {column["name"]: column for column in inspector.get_columns("organizers")}
     assert columns["is_active"]["nullable"] is False
     assert "true" in (columns["is_active"]["default"] or "").lower()
+
+
+def test_status_history_schema() -> None:
+    """История статусов связана с заявкой и организатором, значения ограничены CHECK."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    foreign_keys = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("application_status_history")
+    }
+    assert ("applications", "CASCADE") in foreign_keys
+    assert ("organizers", "RESTRICT") in foreign_keys
+
+    indexes = {index["name"] for index in inspector.get_indexes("application_status_history")}
+    assert "ix_application_status_history_application_changed" in indexes
+
+    checks = {
+        constraint["name"]
+        for constraint in inspector.get_check_constraints("application_status_history")
+    }
+    assert "ck_application_status_history_statuses_valid" in checks
+
+    columns = {
+        column["name"]: column for column in inspector.get_columns("application_status_history")
+    }
+    for name in (
+        "application_id",
+        "organizer_id",
+        "previous_status",
+        "new_status",
+        "changed_at",
+    ):
+        assert columns[name]["nullable"] is False

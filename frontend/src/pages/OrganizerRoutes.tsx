@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '../auth/authContext.ts'
+import OrganizerApplicationPage from './OrganizerApplicationPage.tsx'
 import OrganizerHomePage from './OrganizerHomePage.tsx'
 import OrganizerLoginPage from './OrganizerLoginPage.tsx'
 
@@ -29,8 +30,14 @@ function SessionLoading() {
 export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesProps) {
   const { status } = useAuth()
   const isLogin = path === '/organizer/login'
+  const detailMatch = path.match(/^\/organizer\/applications\/(\d+)$/)
+  const applicationId = detailMatch ? Number(detailMatch[1]) : null
   const goToLogin = useCallback(() => onNavigate('/organizer/login'), [onNavigate])
   const goToHome = useCallback(() => onNavigate('/organizer'), [onNavigate])
+  const openApplication = useCallback(
+    (id: number) => onNavigate(`/organizer/applications/${id}`),
+    [onNavigate],
+  )
 
   useEffect(() => {
     if (status === 'loading') return
@@ -42,8 +49,22 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
   if (isLogin && status === 'anonymous') {
     return <OrganizerLoginPage onSuccess={goToHome} />
   }
-  if (!isLogin && status === 'authenticated') {
-    return <OrganizerHomePage onLoggedOut={goToLogin} />
+  if (applicationId !== null && status === 'authenticated') {
+    return (
+      <OrganizerApplicationPage
+        applicationId={applicationId}
+        onBack={goToHome}
+        onLoggedOut={goToLogin}
+      />
+    )
+  }
+  if (!isLogin && applicationId === null && status === 'authenticated') {
+    return (
+      <OrganizerHomePage
+        onLoggedOut={goToLogin}
+        onOpenApplication={openApplication}
+      />
+    )
   }
   return <SessionLoading />
 }

@@ -30,6 +30,8 @@ test('организатор входит, работает с заявками 
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Кабинет организатора' })).toBeVisible()
+  await page.getByLabel('Поиск по ФИО').fill('')
+  await expect(page.getByText('E2E Анна Новая')).toBeVisible()
 
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/')

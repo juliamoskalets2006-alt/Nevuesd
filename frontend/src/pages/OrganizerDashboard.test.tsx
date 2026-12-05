@@ -62,6 +62,7 @@ function applications(
 
 afterEach(() => {
   window.history.replaceState(null, '', '/')
+  sessionStorage.clear()
 })
 
 describe('Кабинет организатора', () => {
@@ -82,6 +83,10 @@ describe('Кабинет организатора', () => {
     expect(screen.getByText('Одобрены').closest('article')).toHaveTextContent('1')
 
     expect(await screen.findByText('Иван Петров')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Иван Петров' })).toHaveAttribute(
+      'href',
+      '/organizer/applications/1',
+    )
     expect(screen.getByText('Пётр Сидоров')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(within(table).getByText('Новая')).toBeInTheDocument()

@@ -71,7 +71,11 @@ describe('Вход организатора', () => {
     expect(screen.getByText('organizer')).toBeInTheDocument()
     expect(window.location.pathname).toBe('/organizer')
     expect(localStorage.length).toBe(0)
-    expect(sessionStorage.length).toBe(0)
+    const stored = JSON.stringify({ ...sessionStorage }).toLowerCase()
+    expect(stored).not.toContain('password')
+    expect(stored).not.toContain('token')
+    expect(stored).not.toContain('csrf')
+    expect(stored).not.toContain('organizer_session')
   })
 
   it('показывает ошибку при неверных данных', async () => {

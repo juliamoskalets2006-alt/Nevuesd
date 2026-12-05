@@ -5,6 +5,8 @@
  * фильтры, поиск и пагинация передаются backend, чтобы не грузить все заявки.
  */
 
+import { CSRF_COOKIE_NAME } from './auth.ts'
+
 export type ApplicationStatus = 'new' | 'under_review' | 'approved' | 'rejected'
 
 export type OrganizerApplication = {
@@ -79,4 +81,86 @@ export async function fetchOrganizerApplications({
     throw new OrganizerApiError(await errorMessage(response), response.status)
   }
   return (await response.json()) as ApplicationList
+}
+
+export type ApplicationConsentData = {
+  consent_school: boolean
+  consent_responsibility: boolean
+  consent_refund: boolean
+}
+
+export type StatusHistoryItem = {
+  previous_status: ApplicationStatus
+  new_status: ApplicationStatus
+  organizer_login: string
+  changed_at: string
+}
+
+export type ApplicationDetail = {
+  id: number
+  full_name: string
+  birth_date: string
+  age: number
+  course: string
+  telegram: string
+  vk: string | null
+  organizations: string | null
+  source: string | null
+  motivation: string
+  facts: string
+  meme: string | null
+  visited: string
+  fee: string
+  health: string
+  health_details: string | null
+  created_at: string
+  status: ApplicationStatus
+  consents: ApplicationConsentData | null
+  history: StatusHistoryItem[]
+  allowed_transitions: ApplicationStatus[]
+}
+
+export type StatusChangeResult = {
+  id: number
+  status: ApplicationStatus
+  changed: boolean
+}
+
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+export async function fetchOrganizerApplication(
+  applicationId: number,
+  signal?: AbortSignal,
+): Promise<ApplicationDetail> {
+  const response = await fetch(`/api/organizer/applications/${applicationId}`, {
+    credentials: 'same-origin',
+    signal,
+  })
+  if (!response.ok) {
+    throw new OrganizerApiError(await errorMessage(response), response.status)
+  }
+  return (await response.json()) as ApplicationDetail
+}
+
+export async function updateOrganizerApplicationStatus(
+  applicationId: number,
+  status: ApplicationStatus,
+): Promise<StatusChangeResult> {
+  const csrfToken = readCookie(CSRF_COOKIE_NAME)
+  const response = await fetch(`/api/organizer/applications/${applicationId}/status`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+    },
+    body: JSON.stringify({ status }),
+  })
+  if (!response.ok) {
+    throw new OrganizerApiError(await errorMessage(response), response.status)
+  }
+  return (await response.json()) as StatusChangeResult
 }

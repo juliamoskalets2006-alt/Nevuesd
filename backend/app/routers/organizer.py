@@ -5,17 +5,28 @@
 статистика приходит с backend, а не вычисляется из загруженной страницы.
 """
 
-from datetime import datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import selectinload
 
 from app.db import DbSession
-from app.models.application import Application, ApplicationStatus
-from app.models.organizer import Organizer
-from app.routers.auth import get_current_organizer
+from app.models.application import (
+    Application,
+    ApplicationStatus,
+    ApplicationStatusHistory,
+)
+from app.models.organizer import Organizer, OrganizerSession
+from app.routers.auth import get_current_organizer, require_csrf
+from app.status_transitions import (
+    InvalidStatusTransition,
+    allowed_next_statuses,
+    assert_transition_allowed,
+)
 
 router = APIRouter(prefix="/api/organizer", tags=["organizer"])
 
@@ -49,6 +60,65 @@ class ApplicationListResponse(BaseModel):
     items: list[ApplicationListItem]
     total: int
     stats: ApplicationStats
+
+
+class ApplicationConsentData(BaseModel):
+    """Три согласия из анкеты."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    consent_school: bool
+    consent_responsibility: bool
+    consent_refund: bool
+
+
+class StatusHistoryItem(BaseModel):
+    """Событие истории статусов для отображения организатору."""
+
+    previous_status: ApplicationStatus
+    new_status: ApplicationStatus
+    organizer_login: str
+    changed_at: datetime
+
+
+class ApplicationDetail(BaseModel):
+    """Полная заявка для защищённого кабинета организатора."""
+
+    id: int
+    full_name: str
+    birth_date: date
+    age: int
+    course: str
+    telegram: str
+    vk: str | None
+    organizations: str | None
+    source: str | None
+    motivation: str
+    facts: str
+    meme: str | None
+    visited: str
+    fee: str
+    health: str
+    health_details: str | None
+    created_at: datetime
+    status: ApplicationStatus
+    consents: ApplicationConsentData | None
+    history: list[StatusHistoryItem]
+    allowed_transitions: list[ApplicationStatus]
+
+
+class StatusUpdate(BaseModel):
+    """Новый статус заявки."""
+
+    status: ApplicationStatus
+
+
+class StatusChangeResponse(BaseModel):
+    """Результат попытки смены статуса."""
+
+    id: int
+    status: ApplicationStatus
+    changed: bool
 
 
 @router.get("/applications", response_model=ApplicationListResponse)
@@ -99,3 +169,122 @@ def list_applications(
         total=total,
         stats=stats,
     )
+
+
+@router.get("/applications/{application_id}", response_model=ApplicationDetail)
+def get_application(
+    application_id: int,
+    _organizer: Annotated[Organizer, Depends(get_current_organizer)],
+    db: DbSession,
+) -> ApplicationDetail:
+    """Вернуть полную анкету и историю статусов; только для организатора."""
+    application = db.execute(
+        select(Application)
+        .where(Application.id == application_id)
+        .options(
+            selectinload(Application.consents),
+            selectinload(Application.history).selectinload(ApplicationStatusHistory.organizer),
+        )
+    ).scalar_one_or_none()
+    if application is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Заявка не найдена")
+
+    current_status = ApplicationStatus(application.status)
+    history = sorted(
+        application.history,
+        key=lambda item: (item.changed_at, item.id),
+        reverse=True,
+    )
+    return ApplicationDetail(
+        id=application.id,
+        full_name=application.full_name,
+        birth_date=application.birth_date,
+        age=application.age,
+        course=application.course,
+        telegram=application.telegram,
+        vk=application.vk,
+        organizations=application.organizations,
+        source=application.source,
+        motivation=application.motivation,
+        facts=application.facts,
+        meme=application.meme,
+        visited=application.visited,
+        fee=application.fee,
+        health=application.health,
+        health_details=application.health_details,
+        created_at=application.created_at,
+        status=current_status,
+        consents=(
+            ApplicationConsentData.model_validate(application.consents)
+            if application.consents is not None
+            else None
+        ),
+        history=[
+            StatusHistoryItem(
+                previous_status=ApplicationStatus(item.previous_status),
+                new_status=ApplicationStatus(item.new_status),
+                organizer_login=item.organizer.login,
+                changed_at=item.changed_at,
+            )
+            for item in history
+        ],
+        allowed_transitions=list(allowed_next_statuses(current_status)),
+    )
+
+
+@router.patch(
+    "/applications/{application_id}/status",
+    response_model=StatusChangeResponse,
+)
+def change_application_status(
+    application_id: int,
+    data: StatusUpdate,
+    session: Annotated[OrganizerSession, Depends(require_csrf)],
+    db: DbSession,
+) -> StatusChangeResponse:
+    """Сменить статус по матрице переходов и записать историю в той же транзакции."""
+    # AI: FOR UPDATE сериализует одновременные изменения одной заявки. Второй
+    # организатор дождётся коммита и увидит уже новый текущий статус.
+    application = db.execute(
+        select(Application).where(Application.id == application_id).with_for_update()
+    ).scalar_one_or_none()
+    if application is None:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Заявка не найдена")
+
+    current_status = ApplicationStatus(application.status)
+    stored_id = application.id
+    if data.status == current_status:
+        db.rollback()
+        return StatusChangeResponse(id=stored_id, status=current_status, changed=False)
+
+    try:
+        assert_transition_allowed(current_status, data.status)
+    except InvalidStatusTransition:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Недопустимый переход статуса",
+        ) from None
+
+    application.status = data.status.value
+    db.add(
+        ApplicationStatusHistory(
+            application_id=stored_id,
+            organizer_id=session.organizer_id,
+            previous_status=current_status.value,
+            new_status=data.status.value,
+            changed_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+    )
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        # AI: статус и история коммитятся вместе; сбой истории откатывает и статус.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Не удалось изменить статус. Попробуйте позже.",
+        ) from None
+
+    return StatusChangeResponse(id=stored_id, status=data.status, changed=True)

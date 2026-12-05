@@ -24,4 +24,10 @@ export const handlers = [
       stats: { all: 0, new: 0, under_review: 0, approved: 0, rejected: 0 },
     }),
   ),
+  http.get('/api/organizer/applications/:id', () =>
+    HttpResponse.json({ detail: 'Заявка не найдена' }, { status: 404 }),
+  ),
+  http.patch('/api/organizer/applications/:id/status', () =>
+    HttpResponse.json({ detail: 'Заявка не найдена' }, { status: 404 }),
+  ),
 ]
