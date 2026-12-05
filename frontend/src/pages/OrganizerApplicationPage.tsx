@@ -12,6 +12,10 @@ import {
   OrganizerApiError,
   updateOrganizerApplicationStatus,
 } from '../api/organizer.ts'
+import {
+  resetParticipantPassword,
+  setParticipantActive,
+} from '../api/participantAdmin.ts'
 import type {
   ApplicationDetail,
   ApplicationStatus,
@@ -115,6 +119,10 @@ export default function OrganizerApplicationPage({
   const [isUpdating, setIsUpdating] = useState(false)
   const [updateError, setUpdateError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [participantPassword, setParticipantPassword] = useState('')
+  const [accountError, setAccountError] = useState<string | null>(null)
+  const [accountSuccess, setAccountSuccess] = useState<string | null>(null)
+  const [accountBusy, setAccountBusy] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const updatingRef = useRef(false)
@@ -199,6 +207,51 @@ export default function OrganizerApplicationPage({
     } finally {
       updatingRef.current = false
       setIsUpdating(false)
+    }
+  }
+
+  const toggleParticipantActive = async () => {
+    if (!application?.participant_account || accountBusy) return
+    setAccountBusy(true)
+    setAccountError(null)
+    setAccountSuccess(null)
+    try {
+      await setParticipantActive(application.id, !application.participant_account.is_active)
+      setAccountSuccess('Доступ к личному кабинету изменён.')
+      setReloadKey((value) => value + 1)
+    } catch (err) {
+      if (err instanceof OrganizerApiError && err.status === 401) {
+        await refresh()
+        onLoggedOut()
+      } else {
+        setAccountError(err instanceof Error ? err.message : 'Не удалось изменить доступ.')
+      }
+    } finally {
+      setAccountBusy(false)
+    }
+  }
+
+  const resetPassword = async () => {
+    if (!application || participantPassword.length < 8 || accountBusy) {
+      setAccountError('Временный пароль должен быть не короче 8 символов.')
+      return
+    }
+    setAccountBusy(true)
+    setAccountError(null)
+    setAccountSuccess(null)
+    try {
+      await resetParticipantPassword(application.id, participantPassword)
+      setParticipantPassword('')
+      setAccountSuccess('Временный пароль установлен. Передайте его участнику.')
+    } catch (err) {
+      if (err instanceof OrganizerApiError && err.status === 401) {
+        await refresh()
+        onLoggedOut()
+      } else {
+        setAccountError(err instanceof Error ? err.message : 'Не удалось изменить пароль.')
+      }
+    } finally {
+      setAccountBusy(false)
     }
   }
 
@@ -396,6 +449,58 @@ export default function OrganizerApplicationPage({
                     />
                   ))}
                 </ol>
+              )}
+            </section>
+
+            <section className="detail-block" aria-labelledby="detail-account">
+              <h2 id="detail-account">Личный кабинет участника</h2>
+              {application.participant_account ? (
+                <>
+                  <dl className="detail-grid">
+                    <div>
+                      <dt>Логин</dt>
+                      <dd>{application.participant_account.login}</dd>
+                    </div>
+                    <div>
+                      <dt>Статус доступа</dt>
+                      <dd>{application.participant_account.is_active ? 'Активен' : 'Деактивирован'}</dd>
+                    </div>
+                  </dl>
+                  <div className="participant-actions">
+                    <button
+                      className="dashboard-page-button"
+                      disabled={accountBusy}
+                      onClick={() => void toggleParticipantActive()}
+                      type="button"
+                    >
+                      {application.participant_account.is_active ? 'Деактивировать доступ' : 'Активировать доступ'}
+                    </button>
+                  </div>
+                  <div className="participant-reset-form">
+                    <label className="dashboard-field">
+                      <span>Новый временный пароль</span>
+                      <input
+                        maxLength={1024}
+                        minLength={8}
+                        onChange={(event) => setParticipantPassword(event.target.value)}
+                        type="password"
+                        value={participantPassword}
+                      />
+                    </label>
+                    <button
+                      className="btn-cta"
+                      disabled={accountBusy}
+                      onClick={() => void resetPassword()}
+                      type="button"
+                    >
+                      Установить пароль
+                    </button>
+                  </div>
+                  {accountError && <div className="auth-error" role="alert">{accountError}</div>}
+                  {accountSuccess && <p className="detail-success" role="status">{accountSuccess}</p>}
+                </>
+              ) : (
+                <p className="detail-muted">Личный кабинет не создан (старая заявка).</p>
               )}
             </section>
 

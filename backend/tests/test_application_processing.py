@@ -150,6 +150,7 @@ def test_full_application_returns_all_fields_and_consents(
         "consents",
         "history",
         "allowed_transitions",
+        "participant_account",
     }
     assert body["full_name"] == "Иванов Иван Иванович"
     assert body["birth_date"] == "2004-05-12"
@@ -163,6 +164,7 @@ def test_full_application_returns_all_fields_and_consents(
     }
     assert body["status"] == "under_review"
     assert body["allowed_transitions"] == ["approved", "rejected"]
+    assert body["participant_account"] is None
     assert len(body["history"]) == 1
     assert body["history"][0]["previous_status"] == "new"
     assert body["history"][0]["new_status"] == "under_review"

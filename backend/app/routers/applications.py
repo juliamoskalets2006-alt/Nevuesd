@@ -10,7 +10,7 @@ import logging
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -23,6 +23,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DbSession
 from app.models.application import Application, ApplicationConsent, ApplicationStatus
+from app.participant_cookies import set_participant_cookies
+from app.security import create_participant_account, create_participant_session
 
 router = APIRouter(prefix="/api", tags=["applications"])
 
@@ -50,6 +52,7 @@ RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 Optional255 = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=255)]
 Optional500 = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=500)]
 OptionalText = Annotated[str | None, StringConstraints(strip_whitespace=True)]
+ParticipantPassword = Annotated[str, StringConstraints(min_length=8, max_length=1024)]
 
 
 class ApplicationCreate(BaseModel):
@@ -72,6 +75,7 @@ class ApplicationCreate(BaseModel):
     fee: YesNo
     health: YesNo
     health_details: OptionalText = Field(default=None, alias="healthDetails")
+    participant_password: ParticipantPassword = Field(alias="participantPassword")
 
     # AI: Literal[True] вместо bool — согласие без галочки не должно пройти даже
     # если клиент пришлёт false. Это правило схемы, а не проверка в обработчике.
@@ -106,10 +110,11 @@ class ApplicationCreate(BaseModel):
 
 
 class ApplicationResponse(BaseModel):
-    """Ответ при успешном создании заявки."""
+    """Ответ при успешном создании заявки и личного кабинета."""
 
     id: int
     status: str = "ok"
+    participant_login: str
 
 
 @router.post(
@@ -117,8 +122,12 @@ class ApplicationResponse(BaseModel):
     response_model=ApplicationResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_application(data: ApplicationCreate, db: DbSession) -> ApplicationResponse:
-    """Создать заявку и согласия одной транзакцией или откатить всё."""
+def create_application(
+    data: ApplicationCreate,
+    response: Response,
+    db: DbSession,
+) -> ApplicationResponse:
+    """Создать заявку, согласия, аккаунт и сессию одной транзакцией."""
     try:
         application = Application(
             full_name=data.full_name,
@@ -152,6 +161,9 @@ def create_application(data: ApplicationCreate, db: DbSession) -> ApplicationRes
             consent_refund=data.consent_refund,
         )
         db.add(consent)
+        participant = create_participant_account(db, application_id, data.participant_password)
+        participant_login = participant.login
+        _, participant_token, participant_csrf = create_participant_session(db, participant)
         db.commit()
     except SQLAlchemyError as exc:
         # AI: rollback обязателен до ответа. Иначе сессия остаётся в сломанной
@@ -163,4 +175,9 @@ def create_application(data: ApplicationCreate, db: DbSession) -> ApplicationRes
             detail="Не удалось сохранить заявку. Попробуйте ещё раз.",
         ) from None
 
-    return ApplicationResponse(id=application_id, status="ok")
+    set_participant_cookies(response, participant_token, participant_csrf)
+    return ApplicationResponse(
+        id=application_id,
+        status="ok",
+        participant_login=participant_login,
+    )

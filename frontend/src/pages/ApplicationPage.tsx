@@ -12,10 +12,12 @@ import Logo from '../components/Logo.tsx'
 
 type ApplicationPageProps = {
   onHome: () => void
+  onApplied: (participantLogin: string) => void
 }
 
-export default function ApplicationPage({ onHome }: ApplicationPageProps) {
+export default function ApplicationPage({ onHome, onApplied }: ApplicationPageProps) {
   const [health, setHealth] = useState('')
+  const [showPasswords, setShowPasswords] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -34,6 +36,20 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
 
     const form = event.currentTarget
     const formData = new FormData(form)
+    const participantPassword = String(formData.get('participantPassword') ?? '')
+    const confirmation = String(formData.get('participantPasswordConfirm') ?? '')
+    if (participantPassword.length < 8) {
+      setError('Пароль для личного кабинета должен быть не короче 8 символов.')
+      submittingRef.current = false
+      setIsSubmitting(false)
+      return
+    }
+    if (participantPassword !== confirmation) {
+      setError('Пароли для личного кабинета не совпадают.')
+      submittingRef.current = false
+      setIsSubmitting(false)
+      return
+    }
 
     const payload = {
       fullName: formData.get('fullName'),
@@ -51,6 +67,7 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
       fee: formData.get('fee'),
       health: formData.get('health'),
       healthDetails: formData.get('healthDetails') || null,
+      participantPassword,
       consentSchool: formData.get('consentSchool') === 'on',
       consentResponsibility: formData.get('consentResponsibility') === 'on',
       consentRefund: formData.get('consentRefund') === 'on',
@@ -74,7 +91,11 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
         throw new Error('Не удалось отправить заявку. Попробуйте ещё раз.')
       }
 
+      const body = (await response.json()) as { participant_login?: unknown }
       setSubmitted(true)
+      onApplied(
+        typeof body.participant_login === 'string' ? body.participant_login : '',
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Произошла ошибка при отправке')
     } finally {
@@ -376,9 +397,53 @@ export default function ApplicationPage({ onHome }: ApplicationPageProps) {
                 </fieldset>
               </section>
 
-              <section className="apply-section" aria-labelledby="apply-consents">
+              <section className="apply-section" aria-labelledby="apply-password">
                 <div className="apply-section-head">
                   <span className="apply-section-number">05</span>
+                  <div>
+                    <h2 id="apply-password">Доступ к личному кабинету</h2>
+                    <p>
+                      После отправки анкеты для тебя автоматически создастся личный кабинет.
+                      Сохрани пароль, чтобы в дальнейшем входить в него и отслеживать статус своей заявки.
+                    </p>
+                  </div>
+                </div>
+                <div className="apply-grid">
+                  <label className="apply-field">
+                    <span>Пароль <em>*</em></span>
+                    <input
+                      autoComplete="new-password"
+                      maxLength={1024}
+                      minLength={8}
+                      name="participantPassword"
+                      required
+                      type={showPasswords ? 'text' : 'password'}
+                    />
+                  </label>
+                  <label className="apply-field">
+                    <span>Повтори пароль <em>*</em></span>
+                    <input
+                      autoComplete="new-password"
+                      maxLength={1024}
+                      minLength={8}
+                      name="participantPasswordConfirm"
+                      required
+                      type={showPasswords ? 'text' : 'password'}
+                    />
+                  </label>
+                </div>
+                <button
+                  className="dashboard-page-button"
+                  onClick={() => setShowPasswords((value) => !value)}
+                  type="button"
+                >
+                  {showPasswords ? 'Скрыть пароли' : 'Показать пароли'}
+                </button>
+              </section>
+
+              <section className="apply-section" aria-labelledby="apply-consents">
+                <div className="apply-section-head">
+                  <span className="apply-section-number">06</span>
                   <div>
                     <h2 id="apply-consents">Согласия</h2>
                     <p>Без них мы не сможем взять тебя на выезд.</p>

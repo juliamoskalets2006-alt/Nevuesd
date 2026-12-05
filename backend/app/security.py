@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.curator import Curator, CuratorSession
 from app.models.organizer import Organizer, OrganizerSession
+from app.models.participant import ParticipantAccount, ParticipantSession
 
 # AI: pwdlib.recommended() сейчас выбирает Argon2id. Свой алгоритм не пишем.
 _password_hash = PasswordHash.recommended()
@@ -163,3 +164,51 @@ def create_curator(db: Session, login: str, display_name: str, password: str) ->
     db.add(curator)
     db.flush()
     return curator
+
+
+def create_participant_account(
+    db: Session, application_id: int, password: str
+) -> ParticipantAccount:
+    """Создать аккаунт участника с автоматическим логином от ID заявки."""
+    account = ParticipantAccount(
+        application_id=application_id,
+        login=f"participant-{application_id}",
+        password_hash=hash_password(password),
+    )
+    db.add(account)
+    db.flush()
+    return account
+
+
+def create_participant_session(
+    db: Session, participant: ParticipantAccount
+) -> tuple[ParticipantSession, str, str]:
+    """Создать сессию участника и вернуть сырые session- и CSRF-токены."""
+    token = generate_token()
+    csrf_token = generate_token()
+    now = datetime.now(UTC).replace(tzinfo=None)
+    session = ParticipantSession(
+        participant_id=participant.id,
+        token_hash=hash_token(token),
+        csrf_token_hash=hash_token(csrf_token),
+        created_at=now,
+        expires_at=now + timedelta(seconds=settings.session_ttl_seconds),
+    )
+    db.add(session)
+    db.flush()
+    return session, token, csrf_token
+
+
+def find_active_participant_session(db: Session, token: str) -> ParticipantSession | None:
+    """Найти действующую сессию участника; проверяет активность и заявку."""
+    now = datetime.now(UTC).replace(tzinfo=None)
+    return db.execute(
+        select(ParticipantSession)
+        .join(ParticipantAccount)
+        .where(
+            ParticipantSession.token_hash == hash_token(token),
+            ParticipantSession.revoked_at.is_(None),
+            ParticipantSession.expires_at > now,
+            ParticipantAccount.is_active.is_(True),
+        )
+    ).scalar_one_or_none()

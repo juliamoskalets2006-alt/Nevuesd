@@ -81,6 +81,13 @@ class StatusHistoryItem(BaseModel):
     changed_at: datetime
 
 
+class ParticipantAccountInfo(BaseModel):
+    """Состояние личного кабинета участника."""
+
+    login: str
+    is_active: bool
+
+
 class ApplicationDetail(BaseModel):
     """Полная заявка для защищённого кабинета организатора."""
 
@@ -105,6 +112,7 @@ class ApplicationDetail(BaseModel):
     consents: ApplicationConsentData | None
     history: list[StatusHistoryItem]
     allowed_transitions: list[ApplicationStatus]
+    participant_account: ParticipantAccountInfo | None
 
 
 class StatusUpdate(BaseModel):
@@ -184,6 +192,7 @@ def get_application(
         .options(
             selectinload(Application.consents),
             selectinload(Application.history).selectinload(ApplicationStatusHistory.organizer),
+            selectinload(Application.participant_account),
         )
     ).scalar_one_or_none()
     if application is None:
@@ -229,6 +238,14 @@ def get_application(
             for item in history
         ],
         allowed_transitions=list(allowed_next_statuses(current_status)),
+        participant_account=(
+            ParticipantAccountInfo(
+                login=application.participant_account.login,
+                is_active=application.participant_account.is_active,
+            )
+            if application.participant_account is not None
+            else None
+        ),
     )
 
 

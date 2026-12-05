@@ -13,6 +13,7 @@ from app.models.application import (
 )
 from app.models.curator import Curator, CuratorSession
 from app.models.organizer import Organizer, OrganizerSession
+from app.models.participant import ParticipantAccount, ParticipantSession
 from app.models.team import Team
 
 __all__ = [
@@ -25,5 +26,7 @@ __all__ = [
     "CuratorSession",
     "Organizer",
     "OrganizerSession",
+    "ParticipantAccount",
+    "ParticipantSession",
     "Team",
 ]

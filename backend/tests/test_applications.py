@@ -32,6 +32,7 @@ VALID_PAYLOAD = {
     "fee": "yes",
     "health": "yes",
     "healthDetails": "Аллергия на цитрусовые",
+    "participantPassword": "participant-password",
     "consentSchool": True,
     "consentResponsibility": True,
     "consentRefund": True,
@@ -72,7 +73,8 @@ def test_client_cannot_set_status_via_public_application(
 
     assert response.status_code == 201
     assert response.json()["status"] == "ok"
-    assert set(response.json()) == {"id", "status"}
+    assert set(response.json()) == {"id", "status", "participant_login"}
+    assert response.json()["participant_login"] == f"participant-{response.json()['id']}"
     application = db_session.get(Application, response.json()["id"])
     assert application is not None
     assert application.status == "new"

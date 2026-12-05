@@ -54,9 +54,14 @@ def test_existing_applications_get_new_status_on_migration(alembic_config: Confi
                 text("SELECT status, team_id FROM applications WHERE id = :id"),
                 {"id": application_id},
             ).one()
+            account_count = connection.execute(
+                text("SELECT count(*) FROM participant_accounts WHERE application_id = :id"),
+                {"id": application_id},
+            ).scalar_one()
 
         assert status == "new"
         assert team_id is None
+        assert account_count == 0
     finally:
         command.upgrade(alembic_config, "head")
         if application_id is not None:
@@ -269,3 +274,43 @@ def test_curator_schema_and_no_seeded_accounts() -> None:
     with engine.connect() as connection:
         curator_count = connection.execute(text("SELECT count(*) FROM curators")).scalar_one()
     assert curator_count == 0
+
+
+def test_participant_schema_and_no_seeded_accounts() -> None:
+    """Миграция создаёт только схему, старые заявки не получают аккаунты."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    account_uniques = {
+        constraint["name"]
+        for constraint in inspector.get_unique_constraints("participant_accounts")
+    }
+    assert {
+        "uq_participant_accounts_application_id",
+        "uq_participant_accounts_login",
+    } <= account_uniques
+
+    session_uniques = {
+        constraint["name"]
+        for constraint in inspector.get_unique_constraints("participant_sessions")
+    }
+    assert "uq_participant_sessions_token_hash" in session_uniques
+
+    session_fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("participant_sessions")
+    }
+    assert ("participant_accounts", "CASCADE") in session_fks
+
+    indexes = {index["name"] for index in inspector.get_indexes("participant_sessions")}
+    assert {
+        "ix_participant_sessions_participant_id",
+        "ix_participant_sessions_expires_at",
+    } <= indexes
+
+    with engine.connect() as connection:
+        account_count = connection.execute(
+            text("SELECT count(*) FROM participant_accounts")
+        ).scalar_one()
+    assert account_count == 0

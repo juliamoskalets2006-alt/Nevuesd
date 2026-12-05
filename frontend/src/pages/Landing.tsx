@@ -39,6 +39,7 @@ const MOBILE_LINKS = [
   ['Фото', '#gallery'],
   ['Кабинет организатора', '/organizer'],
   ['Кабинет куратора', '/curator'],
+  ['Личный кабинет участника', '/participant'],
   ['Подать заявку', '#apply'],
 ]
 
@@ -63,6 +64,9 @@ export default function Landing({ onApply }: { onApply: () => void }) {
             </a>
             <a className="organizer-link curator-link" href="/curator">
               Кабинет куратора
+            </a>
+            <a className="organizer-link participant-link" href="/participant">
+              Личный кабинет участника
             </a>
             <a
               className="btn-cta"

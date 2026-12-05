@@ -58,7 +58,7 @@ test('кнопка «Начать анкету» открывает полную
   await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
 })
 
-test('полная анкета отправляется и показывает подтверждение', async ({ page }) => {
+test('полная анкета отправляется и открывает личный кабинет', async ({ page }) => {
   await page.goto('/#apply')
   await expect(page.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeVisible()
 
@@ -79,6 +79,8 @@ test('полная анкета отправляется и показывает
 
   await page.getByLabel(/Почему ты хочешь поехать/).fill('Хочу на НЕвыезд')
   await page.getByLabel(/Три необычных факта/).fill('Первый, второй, третий')
+  await page.getByLabel(/^Пароль/).fill('participant-e2e-password')
+  await page.getByLabel(/^Повтори пароль/).fill('participant-e2e-password')
 
   await page.getByLabel(/Я понимаю, что НЕвыезд/).check()
   await page.getByLabel(/Я согласен\(а\) полностью/).check()
@@ -86,7 +88,10 @@ test('полная анкета отправляется и показывает
 
   await page.getByRole('button', { name: /Отправить заявку/ }).click()
 
-  await expect(page.getByRole('heading', { name: 'Анкета заполнена' })).toBeVisible()
+  await expect(page).toHaveURL(/\/participant$/)
+  await expect(page.getByRole('heading', { name: 'Личный кабинет' })).toBeVisible()
+  await expect(page.getByText(/Анкета отправлена! Ваш логин для входа:/)).toBeVisible()
+  await expect(page.getByText(/^participant-\d+$/).first()).toBeVisible()
 })
 
 test('кнопка «Кабинет организатора» ведёт на вход', async ({ page }) => {

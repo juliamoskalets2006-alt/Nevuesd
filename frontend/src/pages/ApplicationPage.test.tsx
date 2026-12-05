@@ -31,6 +31,8 @@ async function fillRequiredFields(user: User) {
 
   await user.type(screen.getByLabelText(/Почему ты хочешь поехать/), 'Хочу поехать')
   await user.type(screen.getByLabelText(/Три необычных факта/), 'Факты о себе')
+  await user.type(screen.getByLabelText(/^Пароль \*/), 'participant-password')
+  await user.type(screen.getByLabelText(/^Повтори пароль \*/), 'participant-password')
 
   await user.click(screen.getByLabelText(/Я понимаю, что НЕвыезд/))
   await user.click(screen.getByLabelText(/Я согласен\(а\) полностью нести ответственность/))
@@ -39,7 +41,7 @@ async function fillRequiredFields(user: User) {
 
 describe('Полная анкета', () => {
   it('показывает все вопросы', () => {
-    render(<ApplicationPage onHome={() => {}} />)
+    render(<ApplicationPage onApplied={() => {}} onHome={() => {}} />)
 
     expect(screen.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeInTheDocument()
 
@@ -69,7 +71,7 @@ describe('Полная анкета', () => {
 
   it('показывает поле «Другое» только при проблемах со здоровьем', async () => {
     const user = userEvent.setup()
-    render(<ApplicationPage onHome={() => {}} />)
+    render(<ApplicationPage onApplied={() => {}} onHome={() => {}} />)
 
     const healthGroup = screen.getByRole('group', { name: /Есть ли у тебя хронические заболевания/ })
     expect(screen.queryByLabelText(/Другое/)).not.toBeInTheDocument()
@@ -83,13 +85,14 @@ describe('Полная анкета', () => {
 
   it('показывает подтверждение после отправки', async () => {
     const user = userEvent.setup()
-    render(<ApplicationPage onHome={() => {}} />)
+    const onApplied = vi.fn()
+    render(<ApplicationPage onApplied={onApplied} onHome={() => {}} />)
 
     await fillRequiredFields(user)
     await user.click(screen.getByRole('button', { name: /Отправить заявку/ }))
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Анкета заполнена' })).toBeInTheDocument()
+      expect(onApplied).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -103,7 +106,7 @@ describe('Полная анкета', () => {
         return HttpResponse.json({ id: 1, status: 'ok' }, { status: 201 })
       }),
     )
-    render(<ApplicationPage onHome={() => {}} />)
+    render(<ApplicationPage onApplied={() => {}} onHome={() => {}} />)
 
     await fillRequiredFields(user)
     const form = screen.getByRole('form', { name: 'Анкета участника' })
@@ -125,7 +128,7 @@ describe('Полная анкета', () => {
         HttpResponse.json({ detail: 'Не удалось сохранить заявку.' }, { status: 503 }),
       ),
     )
-    render(<ApplicationPage onHome={() => {}} />)
+    render(<ApplicationPage onApplied={() => {}} onHome={() => {}} />)
 
     await fillRequiredFields(user)
     await user.click(screen.getByRole('button', { name: /Отправить заявку/ }))
@@ -139,7 +142,7 @@ describe('Полная анкета', () => {
   it('возвращает на главную по ссылке', async () => {
     const user = userEvent.setup()
     const onHome = vi.fn()
-    render(<ApplicationPage onHome={onHome} />)
+    render(<ApplicationPage onApplied={() => {}} onHome={onHome} />)
 
     await user.click(screen.getByRole('link', { name: 'На главную' }))
 

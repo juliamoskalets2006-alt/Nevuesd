@@ -156,7 +156,7 @@ export default function CuratorTeamPage({
                     </div>
 
                     <div className="curator-member-section">
-                      <h3>Интересы и увлечения</h3>
+                      <h3>Интересные факты</h3>
                       <p className="curator-member-facts">
                         {member.facts || 'Не указано'}
                       </p>

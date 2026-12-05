@@ -118,6 +118,7 @@ export type ApplicationDetail = {
   consents: ApplicationConsentData | null
   history: StatusHistoryItem[]
   allowed_transitions: ApplicationStatus[]
+  participant_account: { login: string; is_active: boolean } | null
 }
 
 export type StatusChangeResult = {

@@ -42,6 +42,7 @@ function baseDetail(overrides: Partial<ApplicationDetail> = {}): ApplicationDeta
     },
     history: [],
     allowed_transitions: ['under_review', 'rejected'],
+    participant_account: null,
     ...overrides,
   }
 }
@@ -267,5 +268,103 @@ describe('Полная заявка', () => {
 
     expect(await screen.findByText('javascript:alert(1)')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Личный кабинет участника в полной заявке', () => {
+  it('показывает логин и активность аккаунта', async () => {
+    authenticated()
+    detailHandler(
+      baseDetail({
+        participant_account: { login: 'participant-1', is_active: true },
+      }),
+    )
+    renderDetail()
+
+    expect(await screen.findByText('participant-1')).toBeInTheDocument()
+    expect(screen.getByText('Активен')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Деактивировать доступ' })).toBeInTheDocument()
+  })
+
+  it('деактивирует и повторно активирует доступ', async () => {
+    const user = userEvent.setup()
+    authenticated()
+    let current = baseDetail({
+      participant_account: { login: 'participant-1', is_active: true },
+    })
+    server.use(
+      http.get('/api/organizer/applications/1', () => HttpResponse.json(current)),
+      http.patch(
+        '/api/organizer/applications/1/participant-account/active',
+        async ({ request }) => {
+          const body = (await request.json()) as { is_active: boolean }
+          current = {
+            ...current,
+            participant_account: {
+              login: 'participant-1',
+              is_active: body.is_active,
+            },
+          }
+          return HttpResponse.json(current.participant_account)
+        },
+      ),
+    )
+    document.cookie = 'organizer_csrf=test-csrf; path=/'
+    renderDetail()
+
+    await screen.findByText('participant-1')
+    await user.click(screen.getByRole('button', { name: 'Деактивировать доступ' }))
+    expect(await screen.findByText('Деактивирован')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Активировать доступ' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Активировать доступ' }))
+    expect(await screen.findByText('Активен')).toBeInTheDocument()
+  })
+
+  it('устанавливает временный пароль', async () => {
+    const user = userEvent.setup()
+    authenticated()
+    detailHandler(
+      baseDetail({
+        participant_account: { login: 'participant-1', is_active: true },
+      }),
+    )
+    server.use(
+      http.post('/api/organizer/applications/1/participant-account/password', () =>
+        HttpResponse.json({ status: 'ok' }),
+      ),
+    )
+    document.cookie = 'organizer_csrf=test-csrf; path=/'
+    renderDetail()
+
+    await screen.findByLabelText('Новый временный пароль')
+    await user.type(screen.getByLabelText('Новый временный пароль'), 'temporary-password')
+    await user.click(screen.getByRole('button', { name: 'Установить пароль' }))
+
+    expect(
+      await screen.findByText('Временный пароль установлен. Передайте его участнику.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Новый временный пароль')).toHaveValue('')
+  })
+
+  it('показывает ошибку API при изменении аккаунта', async () => {
+    const user = userEvent.setup()
+    authenticated()
+    detailHandler(
+      baseDetail({
+        participant_account: { login: 'participant-1', is_active: true },
+      }),
+    )
+    server.use(
+      http.patch('/api/organizer/applications/1/participant-account/active', () =>
+        HttpResponse.json({ detail: 'Сервис недоступен' }, { status: 500 }),
+      ),
+    )
+    document.cookie = 'organizer_csrf=test-csrf; path=/'
+    renderDetail()
+
+    await screen.findByLabelText('Новый временный пароль')
+    await user.click(screen.getByRole('button', { name: 'Деактивировать доступ' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сервис недоступен')
   })
 })

@@ -8,10 +8,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import CuratorAuthProvider from './auth/CuratorAuthProvider.tsx'
+import ParticipantAuthProvider from './auth/ParticipantAuthProvider.tsx'
 import ApplicationPage from './pages/ApplicationPage.tsx'
 import CuratorRoutes from './pages/CuratorRoutes.tsx'
 import Landing from './pages/Landing.tsx'
 import OrganizerRoutes from './pages/OrganizerRoutes.tsx'
+import ParticipantRoutes from './pages/ParticipantRoutes.tsx'
+import { setParticipantNotice } from './pages/participantNotice.ts'
 
 type Page = 'home' | 'apply'
 
@@ -27,6 +30,9 @@ const isOrganizerPath = (path: string): boolean =>
 
 const isCuratorPath = (path: string): boolean =>
   path === '/curator' || path.startsWith('/curator/')
+
+const isParticipantPath = (path: string): boolean =>
+  path === '/participant' || path.startsWith('/participant/')
 
 const scrollToTop = () => {
   document.documentElement.scrollTop = 0
@@ -84,6 +90,14 @@ export default function App() {
     scrollToTop()
   }
 
+  if (isParticipantPath(path)) {
+    return (
+      <ParticipantAuthProvider>
+        <ParticipantRoutes path={path} onNavigate={navigate} />
+      </ParticipantAuthProvider>
+    )
+  }
+
   if (isCuratorPath(path)) {
     return (
       <CuratorAuthProvider>
@@ -97,7 +111,13 @@ export default function App() {
   }
 
   return page === 'apply' ? (
-    <ApplicationPage onHome={openHome} />
+    <ApplicationPage
+      onApplied={(participantLogin) => {
+        setParticipantNotice(participantLogin)
+        navigate('/participant')
+      }}
+      onHome={openHome}
+    />
   ) : (
     <Landing onApply={openApply} />
   )

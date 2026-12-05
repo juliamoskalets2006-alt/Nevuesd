@@ -21,6 +21,7 @@ from app.db import Base
 
 if TYPE_CHECKING:
     from app.models.organizer import Organizer
+    from app.models.participant import ParticipantAccount
     from app.models.team import Team
 
 
@@ -102,6 +103,12 @@ class Application(Base):
         cascade="all, delete-orphan",
     )
     team: Mapped["Team | None"] = relationship("Team", back_populates="members")
+    participant_account: Mapped["ParticipantAccount | None"] = relationship(
+        "ParticipantAccount",
+        back_populates="application",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
 
 
 class ApplicationConsent(Base):

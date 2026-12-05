@@ -79,6 +79,10 @@ describe('Главная страница', () => {
       'href',
       '/curator',
     )
+    expect(screen.getByRole('link', { name: 'Личный кабинет участника' })).toHaveAttribute(
+      'href',
+      '/participant',
+    )
   })
 
   it('показывает кабинет организатора в мобильном меню', async () => {
@@ -96,5 +100,8 @@ describe('Главная страница', () => {
       'href',
       '/curator',
     )
+    expect(
+      within(menu).getByRole('link', { name: 'Личный кабинет участника' }),
+    ).toHaveAttribute('href', '/participant')
   })
 })

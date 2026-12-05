@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     curator_csrf_cookie_name: str = "curator_csrf"
     curator_csrf_cookie_path: str = "/"
 
+    # AI: участник — третий независимый тип сессии.
+    participant_session_cookie_name: str = "participant_session"
+    participant_session_cookie_path: str = "/api"
+    participant_csrf_cookie_name: str = "participant_csrf"
+    participant_csrf_cookie_path: str = "/"
+
     @model_validator(mode="after")
     def _same_site_none_requires_secure(self) -> "Settings":
         """Браузер отбросит SameSite=None без Secure — падаем на старте, а не молча."""
