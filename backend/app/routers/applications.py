@@ -22,7 +22,7 @@ from pydantic import (
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DbSession
-from app.models.application import Application, ApplicationConsent
+from app.models.application import Application, ApplicationConsent, ApplicationStatus
 
 router = APIRouter(prefix="/api", tags=["applications"])
 
@@ -137,6 +137,9 @@ def create_application(data: ApplicationCreate, db: DbSession) -> ApplicationRes
             health=data.health,
             health_details=data.health_details,
             created_at=datetime.now(UTC).replace(tzinfo=None),
+            # AI: статус задаёт только сервер. Поля status в ApplicationCreate нет,
+            # поэтому значение из запроса клиента не может повлиять на заявку.
+            status=ApplicationStatus.NEW.value,
         )
         db.add(application)
         db.flush()  # чтобы получить application.id

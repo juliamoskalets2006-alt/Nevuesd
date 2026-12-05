@@ -10,7 +10,7 @@ import logging
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -43,6 +43,74 @@ def _payload(**overrides: object) -> dict[str, object]:
     data: dict[str, object] = dict(VALID_PAYLOAD)
     data.update(overrides)
     return data
+
+
+# Сырой INSERT в applications для проверки ограничений самой базы, без модели.
+RAW_APPLICATION_COLUMNS = (
+    "full_name, birth_date, age, course, telegram, motivation, facts, "
+    "visited, fee, health, created_at"
+)
+RAW_APPLICATION_VALUES = (
+    "'Тест БД', DATE '2000-01-01', 20, '22ПИ-1', 'https://t.me/db_test', "
+    "'Мотивация', 'Факты', 'no', 'yes', 'no', TIMESTAMP '2026-01-01 00:00:00'"
+)
+
+
+def test_new_application_gets_new_status(client: TestClient, db_session: Session) -> None:
+    response = client.post("/api/applications", json=_payload())
+
+    assert response.status_code == 201
+    application = db_session.get(Application, response.json()["id"])
+    assert application is not None
+    assert application.status == "new"
+
+
+def test_client_cannot_set_status_via_public_application(
+    client: TestClient, db_session: Session
+) -> None:
+    response = client.post("/api/applications", json=_payload(status="approved"))
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "ok"
+    assert set(response.json()) == {"id", "status"}
+    application = db_session.get(Application, response.json()["id"])
+    assert application is not None
+    assert application.status == "new"
+
+
+def test_database_defaults_status_to_new(db_session: Session) -> None:
+    status = db_session.execute(
+        text(
+            f"INSERT INTO applications ({RAW_APPLICATION_COLUMNS}) "
+            f"VALUES ({RAW_APPLICATION_VALUES}) RETURNING status"
+        )
+    ).scalar_one()
+
+    assert status == "new"
+
+
+def test_database_rejects_invalid_status(db_session: Session) -> None:
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                f"INSERT INTO applications ({RAW_APPLICATION_COLUMNS}, status) "
+                f"VALUES ({RAW_APPLICATION_VALUES}, 'unknown')"
+            )
+        )
+
+    db_session.rollback()
+
+
+def test_database_rejects_null_status(db_session: Session) -> None:
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                f"INSERT INTO applications ({RAW_APPLICATION_COLUMNS}, status) "
+                f"VALUES ({RAW_APPLICATION_VALUES}, NULL)"
+            )
+        )
+
+    db_session.rollback()
 
 
 def test_valid_application_is_saved_with_consents(client: TestClient, db_session: Session) -> None:

@@ -10,6 +10,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, text
 
 
 def test_single_head(alembic_config: Config) -> None:
@@ -25,6 +26,46 @@ def test_downgrade_and_upgrade_again(alembic_config: Config) -> None:
     command.upgrade(alembic_config, "head")
 
 
+def test_existing_applications_get_new_status_on_migration(alembic_config: Config) -> None:
+    """Заявка, созданная до появления статуса, после миграции получает new."""
+    from app.db import engine
+
+    # AI: откатываемся к ревизии до статусов и вставляем строку сырым SQL — модели
+    # уже знают про status, поэтому проверить перенос данных можно только так.
+    command.downgrade(alembic_config, "1786ae917e4e")
+    application_id: int | None = None
+    try:
+        with engine.begin() as connection:
+            application_id = connection.execute(
+                text(
+                    "INSERT INTO applications "
+                    "(full_name, birth_date, age, course, telegram, motivation, facts, "
+                    "visited, fee, health, created_at) VALUES "
+                    "('Миграционный Тест', DATE '2000-01-01', 20, '22ПИ-1', "
+                    "'https://t.me/migration', 'Мотивация', 'Факты', 'no', 'yes', 'no', "
+                    "TIMESTAMP '2026-01-01 00:00:00') RETURNING id"
+                )
+            ).scalar_one()
+
+        command.upgrade(alembic_config, "head")
+
+        with engine.connect() as connection:
+            status = connection.execute(
+                text("SELECT status FROM applications WHERE id = :id"),
+                {"id": application_id},
+            ).scalar_one()
+
+        assert status == "new"
+    finally:
+        command.upgrade(alembic_config, "head")
+        if application_id is not None:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("DELETE FROM applications WHERE id = :id"),
+                    {"id": application_id},
+                )
+
+
 def test_models_match_migrations() -> None:
     import app.models  # noqa: F401 — регистрирует модели в Base.metadata
     from app.db import Base, engine
@@ -37,3 +78,16 @@ def test_models_match_migrations() -> None:
         "Модели расходятся со схемой, которую дают миграции. Создайте миграцию: "
         f"alembic revision --autogenerate -m '...'. Расхождения: {diff}"
     )
+
+
+def test_status_check_constraint_has_model_name() -> None:
+    """Имя CHECK-ограничения совпадает с именем из naming convention модели."""
+    from app.db import engine
+
+    with engine.connect() as connection:
+        names = {
+            constraint["name"]
+            for constraint in inspect(connection).get_check_constraints("applications")
+        }
+
+    assert "ck_applications_status_valid" in names, names

@@ -1,8 +1,18 @@
 """Модель заявки участника и согласий."""
 
 from datetime import UTC, date, datetime
+from enum import StrEnum
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -13,10 +23,33 @@ def _utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+class ApplicationStatus(StrEnum):
+    """Технические статусы заявки: стабильные строки для БД и API.
+
+    Значения не переводятся на русский: подписи для интерфейса добавляются отдельно.
+    Список расширяется миграцией, меняющей CHECK-ограничение.
+    """
+
+    NEW = "new"
+    UNDER_REVIEW = "under_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class Application(Base):
     """Таблица заявок участников."""
 
     __tablename__ = "applications"
+
+    # AI: статус храним строкой с CHECK, а не PostgreSQL ENUM. Добавить значение
+    # в CHECK — обычная миграция; ALTER TYPE ... ADD VALUE хуже переносится и
+    # привязывает код к одному диалекту.
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('new', 'under_review', 'approved', 'rejected')",
+            name="status_valid",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -35,6 +68,12 @@ class Application(Base):
     health: Mapped[str] = mapped_column(String(10), nullable=False)
     health_details: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=ApplicationStatus.NEW.value,
+        server_default=ApplicationStatus.NEW.value,
+    )
 
     consents: Mapped["ApplicationConsent"] = relationship(
         "ApplicationConsent",
