@@ -12,6 +12,7 @@ import '@fontsource/montserrat/600.css'
 import '@fontsource/montserrat/700.css'
 import '@fontsource/montserrat/800.css'
 import App from './App.tsx'
+import AuthProvider from './auth/AuthProvider.tsx'
 import './index.css'
 
 const root = document.getElementById('root')
@@ -21,6 +22,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>,
 )

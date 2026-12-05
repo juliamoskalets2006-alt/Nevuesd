@@ -74,6 +74,33 @@ services:
       timeout: 5s
       retries: 30
 
+  # AI: публичной регистрации нет, поэтому e2e-организатор создаётся только в
+  # изолированной тестовой базе одноразовым SQL после миграций. Рабочая база не
+  # затрагивается, пароль в приложение не встраивается.
+  organizer-seed:
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: test
+    volumes:
+      - ./e2e/seed-organizer.sql:/seed-organizer.sql:ro
+    command:
+      [
+        "psql",
+        "-h",
+        "db-e2e",
+        "-U",
+        "test",
+        "-d",
+        "test",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-f",
+        "/seed-organizer.sql",
+      ]
+    depends_on:
+      backend:
+        condition: service_healthy
+
   e2e:
     build: ./e2e
     environment:
@@ -81,3 +108,5 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
+      organizer-seed:
+        condition: service_completed_successfully

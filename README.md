@@ -31,6 +31,20 @@ docker compose -f docker-compose.test.yml down -v
 
 Что проверяется — [TESTS.md](TESTS.md).
 
+## Вход организатора
+
+Публичной регистрации нет. Первого организатора создаёт интерактивная CLI-команда:
+логин вводится открыто, пароль — скрыто и дважды.
+
+```
+docker compose run --rm backend python -m app.cli create-organizer
+```
+
+Страница входа — `/organizer/login`. Сессия хранится в HttpOnly cookie с `SameSite=Lax`
+и `Path=/api`; в production по HTTPS задайте `SESSION_COOKIE_SECURE=true`. Срок сессии —
+`SESSION_TTL_SECONDS` (по умолчанию 12 часов). Пароль хранится Argon2id-хешем,
+сессионный токен — SHA-256-хешем, поэтому сама БД не даёт готовых cookie.
+
 ## Структура
 
 | Папка | Что |

@@ -5,6 +5,14 @@
 """
 
 from app.db import Base
-from app.models.application import Application, ApplicationConsent
+from app.models.application import Application, ApplicationConsent, ApplicationStatus
+from app.models.organizer import Organizer, OrganizerSession
 
-__all__ = ["Base", "Application", "ApplicationConsent"]
+__all__ = [
+    "Base",
+    "Application",
+    "ApplicationConsent",
+    "ApplicationStatus",
+    "Organizer",
+    "OrganizerSession",
+]

@@ -91,3 +91,35 @@ def test_status_check_constraint_has_model_name() -> None:
         }
 
     assert "ck_applications_status_valid" in names, names
+
+
+def test_auth_tables_have_constraints_and_cascade() -> None:
+    """Организаторы уникальны по логину, сессии — по хешу, FK удаляет сессии каскадом."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    organizer_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("organizers")
+    }
+    assert "uq_organizers_login" in organizer_uniques
+
+    session_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("organizer_sessions")
+    }
+    assert "uq_organizer_sessions_token_hash" in session_uniques
+
+    foreign_keys = inspector.get_foreign_keys("organizer_sessions")
+    assert len(foreign_keys) == 1
+    assert foreign_keys[0]["referred_table"] == "organizers"
+    assert foreign_keys[0]["options"].get("ondelete") == "CASCADE"
+
+    indexes = {index["name"] for index in inspector.get_indexes("organizer_sessions")}
+    assert {
+        "ix_organizer_sessions_organizer_id",
+        "ix_organizer_sessions_expires_at",
+    } <= indexes
+
+    columns = {column["name"]: column for column in inspector.get_columns("organizers")}
+    assert columns["is_active"]["nullable"] is False
+    assert "true" in (columns["is_active"]["default"] or "").lower()

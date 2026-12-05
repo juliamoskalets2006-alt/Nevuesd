@@ -1,17 +1,27 @@
 /**
  * Корневой компонент приложения.
  *
- * Две страницы по хэшу: главная и полная анкета участника (`#apply`). Хэш выбран
- * вместо роутера, чтобы не добавлять зависимость; браузерные «назад/вперёд»
- * работают через hashchange.
+ * Публичная часть живёт по хэшу: главная и полная анкета (`#apply`). Служебная
+ * зона организатора — по обычным путям `/organizer` и `/organizer/login`, чтобы
+ * ссылку на вход можно было открыть напрямую и сохранить после перезагрузки.
  */
-import { useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useState } from 'react'
 import ApplicationPage from './pages/ApplicationPage.tsx'
 import Landing from './pages/Landing.tsx'
+import OrganizerRoutes from './pages/OrganizerRoutes.tsx'
 
 type Page = 'home' | 'apply'
 
 const pageFromHash = (): Page => (window.location.hash === '#apply' ? 'apply' : 'home')
+
+const normalizePath = (path: string): string => {
+  const trimmed = path.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
+const isOrganizerPath = (path: string): boolean =>
+  path === '/organizer' || path.startsWith('/organizer/')
 
 const scrollToTop = () => {
   document.documentElement.scrollTop = 0
@@ -20,6 +30,13 @@ const scrollToTop = () => {
 
 export default function App() {
   const [page, setPage] = useState<Page>(pageFromHash)
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname))
+
+  useEffect(() => {
+    const syncPath = () => setPath(normalizePath(window.location.pathname))
+    window.addEventListener('popstate', syncPath)
+    return () => window.removeEventListener('popstate', syncPath)
+  }, [])
 
   useEffect(() => {
     const syncPage = () => {
@@ -44,6 +61,12 @@ export default function App() {
     return () => window.removeEventListener('hashchange', syncPage)
   }, [])
 
+  const navigate = useCallback((next: string) => {
+    window.history.pushState(null, '', next)
+    setPath(normalizePath(next))
+    scrollToTop()
+  }, [])
+
   const openApply = () => {
     if (window.location.hash !== '#apply') window.location.hash = '#apply'
     setPage('apply')
@@ -54,6 +77,10 @@ export default function App() {
     if (window.location.hash) window.location.hash = ''
     setPage('home')
     scrollToTop()
+  }
+
+  if (isOrganizerPath(path)) {
+    return <OrganizerRoutes path={path} onNavigate={navigate} />
   }
 
   return page === 'apply' ? (

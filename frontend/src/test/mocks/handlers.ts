@@ -10,4 +10,11 @@ import type { Health } from '../../api/health.ts'
 export const handlers = [
   http.get('/api/health', () => HttpResponse.json<Health>({ status: 'ok', database: 'ok' })),
   http.post('/api/applications', () => HttpResponse.json({ id: 1, status: 'ok' }, { status: 201 })),
+  http.get('/api/auth/me', () =>
+    HttpResponse.json({ detail: 'Требуется авторизация' }, { status: 401 }),
+  ),
+  http.post('/api/auth/login', () =>
+    HttpResponse.json({ detail: 'Неверный логин или пароль' }, { status: 401 }),
+  ),
+  http.post('/api/auth/logout', () => HttpResponse.json({ status: 'ok' })),
 ]
