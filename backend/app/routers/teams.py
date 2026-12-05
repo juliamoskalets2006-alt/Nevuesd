@@ -43,6 +43,16 @@ class TeamRename(BaseModel):
     name: TeamName
 
 
+class TeamCuratorShort(BaseModel):
+    """Куратор команды в списке организатора."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    login: str
+    display_name: str
+
+
 class TeamSummary(BaseModel):
     """Команда в списке с количеством участников."""
 
@@ -50,6 +60,7 @@ class TeamSummary(BaseModel):
     name: str
     created_at: datetime
     member_count: int
+    curator: TeamCuratorShort | None
 
 
 class TeamListResponse(BaseModel):
@@ -78,6 +89,7 @@ class TeamDetail(BaseModel):
     created_at: datetime
     member_count: int
     members: list[TeamMemberItem]
+    curator: TeamCuratorShort | None
 
 
 class UnassignedItem(BaseModel):
@@ -125,6 +137,9 @@ def _summary(team: Team, member_count: int) -> TeamSummary:
         name=team.name,
         created_at=team.created_at,
         member_count=member_count,
+        curator=(
+            TeamCuratorShort.model_validate(team.curator) if team.curator is not None else None
+        ),
     )
 
 
@@ -137,6 +152,7 @@ def list_teams(
     rows = db.execute(
         select(Team, func.count(Application.id))
         .outerjoin(Application, Application.team_id == Team.id)
+        .options(selectinload(Team.curator))
         .group_by(Team.id, Team.name, Team.created_at)
         .order_by(Team.name)
     ).all()
@@ -163,6 +179,7 @@ def create_team(
             name=team.name,
             created_at=team.created_at,
             member_count=0,
+            curator=None,
         )
         db.commit()
     except IntegrityError:
@@ -220,7 +237,9 @@ def get_team(
 ) -> TeamDetail:
     """Вернуть команду и её участников без чувствительных полей анкеты."""
     team = db.execute(
-        select(Team).where(Team.id == team_id).options(selectinload(Team.members))
+        select(Team)
+        .where(Team.id == team_id)
+        .options(selectinload(Team.members), selectinload(Team.curator))
     ).scalar_one_or_none()
     if team is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=TEAM_NOT_FOUND)
@@ -232,6 +251,9 @@ def get_team(
         created_at=team.created_at,
         member_count=len(members),
         members=[TeamMemberItem.model_validate(member) for member in members],
+        curator=(
+            TeamCuratorShort.model_validate(team.curator) if team.curator is not None else None
+        ),
     )
 
 

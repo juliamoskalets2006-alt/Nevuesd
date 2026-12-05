@@ -7,7 +7,9 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import CuratorAuthProvider from './auth/CuratorAuthProvider.tsx'
 import ApplicationPage from './pages/ApplicationPage.tsx'
+import CuratorRoutes from './pages/CuratorRoutes.tsx'
 import Landing from './pages/Landing.tsx'
 import OrganizerRoutes from './pages/OrganizerRoutes.tsx'
 
@@ -22,6 +24,9 @@ const normalizePath = (path: string): string => {
 
 const isOrganizerPath = (path: string): boolean =>
   path === '/organizer' || path.startsWith('/organizer/')
+
+const isCuratorPath = (path: string): boolean =>
+  path === '/curator' || path.startsWith('/curator/')
 
 const scrollToTop = () => {
   document.documentElement.scrollTop = 0
@@ -77,6 +82,14 @@ export default function App() {
     if (window.location.hash) window.location.hash = ''
     setPage('home')
     scrollToTop()
+  }
+
+  if (isCuratorPath(path)) {
+    return (
+      <CuratorAuthProvider>
+        <CuratorRoutes path={path} onNavigate={navigate} />
+      </CuratorAuthProvider>
+    )
   }
 
   if (isOrganizerPath(path)) {

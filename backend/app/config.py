@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     csrf_cookie_name: str = "organizer_csrf"
     csrf_cookie_path: str = "/"
 
+    # AI: у куратора отдельные cookie и CSRF. Одинаковые имена позволили бы
+    # организаторской сессии случайно пройти проверку куратора.
+    curator_session_cookie_name: str = "curator_session"
+    curator_session_cookie_path: str = "/api"
+    curator_csrf_cookie_name: str = "curator_csrf"
+    curator_csrf_cookie_path: str = "/"
+
     @model_validator(mode="after")
     def _same_site_none_requires_secure(self) -> "Settings":
         """Браузер отбросит SameSite=None без Secure — падаем на старте, а не молча."""

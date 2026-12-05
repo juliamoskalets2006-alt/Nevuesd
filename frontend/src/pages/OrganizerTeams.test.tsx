@@ -17,6 +17,7 @@ const TEAM: TeamSummary = {
   name: 'Тигры',
   created_at: '2026-02-01T10:00:00',
   member_count: 0,
+  curator: null,
 }
 const UNSASSIGNED: UnassignedApplication = {
   id: 10,

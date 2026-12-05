@@ -75,6 +75,10 @@ describe('Главная страница', () => {
       'href',
       '/organizer',
     )
+    expect(screen.getByRole('link', { name: 'Кабинет куратора' })).toHaveAttribute(
+      'href',
+      '/curator',
+    )
   })
 
   it('показывает кабинет организатора в мобильном меню', async () => {
@@ -87,6 +91,10 @@ describe('Главная страница', () => {
     expect(within(menu).getByRole('link', { name: 'Кабинет организатора' })).toHaveAttribute(
       'href',
       '/organizer',
+    )
+    expect(within(menu).getByRole('link', { name: 'Кабинет куратора' })).toHaveAttribute(
+      'href',
+      '/curator',
     )
   })
 })

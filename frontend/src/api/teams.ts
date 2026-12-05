@@ -9,11 +9,18 @@ import { CSRF_COOKIE_NAME } from './auth.ts'
 import { OrganizerApiError } from './organizer.ts'
 import type { ApplicationStatus } from './organizer.ts'
 
+export type TeamCuratorInfo = {
+  id: number
+  login: string
+  display_name: string
+}
+
 export type TeamSummary = {
   id: number
   name: string
   created_at: string
   member_count: number
+  curator: TeamCuratorInfo | null
 }
 
 export type TeamList = {

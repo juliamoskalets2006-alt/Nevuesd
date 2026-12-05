@@ -185,3 +185,87 @@ def test_team_schema_and_no_seeded_teams() -> None:
     with engine.connect() as connection:
         team_count = connection.execute(text("SELECT count(*) FROM teams")).scalar_one()
     assert team_count == 0
+
+
+def test_curator_schema_and_no_seeded_curators() -> None:
+    """Кураторы не создаются миграцией; связь команды уникальна и nullable."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    curator_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("curators")
+    }
+    assert "uq_curators_login" in curator_uniques
+
+    session_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("curator_sessions")
+    }
+    assert "uq_curator_sessions_token_hash" in session_uniques
+
+    session_fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("curator_sessions")
+    }
+    assert ("curators", "CASCADE") in session_fks
+
+    team_uniques = {constraint["name"] for constraint in inspector.get_unique_constraints("teams")}
+    assert "uq_teams_curator_id" in team_uniques
+
+    team_fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("teams")
+    }
+    assert ("curators", "SET NULL") in team_fks
+
+    indexes = {index["name"] for index in inspector.get_indexes("teams")}
+    assert "ix_teams_curator_id" in indexes
+
+    columns = {column["name"]: column for column in inspector.get_columns("teams")}
+    assert columns["curator_id"]["nullable"] is True
+
+    with engine.connect() as connection:
+        curator_count = connection.execute(text("SELECT count(*) FROM curators")).scalar_one()
+    assert curator_count == 0
+
+
+def test_curator_schema_and_no_seeded_accounts() -> None:
+    """Кураторы/сессии создаются миграцией без строк; у команды один nullable куратор."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    curator_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("curators")
+    }
+    assert "uq_curators_login" in curator_uniques
+
+    session_uniques = {
+        constraint["name"] for constraint in inspector.get_unique_constraints("curator_sessions")
+    }
+    assert "uq_curator_sessions_token_hash" in session_uniques
+
+    session_fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("curator_sessions")
+    }
+    assert ("curators", "CASCADE") in session_fks
+
+    team_uniques = {constraint["name"] for constraint in inspector.get_unique_constraints("teams")}
+    assert "uq_teams_curator_id" in team_uniques
+
+    team_fks = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("teams")
+    }
+    assert ("curators", "SET NULL") in team_fks
+
+    indexes = {index["name"] for index in inspector.get_indexes("teams")}
+    assert "ix_teams_curator_id" in indexes
+
+    columns = {column["name"]: column for column in inspector.get_columns("teams")}
+    assert columns["curator_id"]["nullable"] is True
+
+    with engine.connect() as connection:
+        curator_count = connection.execute(text("SELECT count(*) FROM curators")).scalar_one()
+    assert curator_count == 0

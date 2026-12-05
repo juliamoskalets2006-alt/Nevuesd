@@ -212,6 +212,42 @@ WHERE NOT EXISTS (
     SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_elena'
 );
 
--- Тестовая БД: перед прогоном убираем команды и назначения прошлых запусков.
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    vk,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Игорь Куратор',
+    DATE '2004-07-07',
+    23,
+    'E2E-7',
+    'https://t.me/e2e_seed_igor',
+    'https://vk.com/e2e_igor',
+    'Синтетическая мотивация для куратора',
+    'Синтетические факты для куратора',
+    'no',
+    'yes',
+    'no',
+    TIMESTAMP '2026-01-07 10:00:00',
+    'approved'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_igor'
+);
+
+-- Тестовая БД: перед прогоном убираем команды/кураторов прошлых запусков.
 UPDATE applications SET team_id = NULL WHERE team_id IS NOT NULL;
+UPDATE teams SET curator_id = NULL;
 DELETE FROM teams;
+DELETE FROM curator_sessions;
+DELETE FROM curators;

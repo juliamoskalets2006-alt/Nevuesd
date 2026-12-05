@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DbSession
-from app.routers import applications, auth, organizer, teams
+from app.routers import applications, auth, curator, curators, organizer, teams
 
 app = FastAPI(title="API приложения", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -21,6 +21,8 @@ app.include_router(applications.router)
 app.include_router(auth.router)
 app.include_router(organizer.router)
 app.include_router(teams.router)
+app.include_router(curators.router)
+app.include_router(curator.router)
 
 
 class Health(BaseModel):

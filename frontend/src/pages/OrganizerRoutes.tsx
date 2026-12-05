@@ -9,6 +9,7 @@
 import { useCallback, useEffect } from 'react'
 import { useAuth } from '../auth/authContext.ts'
 import OrganizerApplicationPage from './OrganizerApplicationPage.tsx'
+import OrganizerCuratorsPage from './OrganizerCuratorsPage.tsx'
 import OrganizerHomePage from './OrganizerHomePage.tsx'
 import OrganizerLoginPage from './OrganizerLoginPage.tsx'
 import OrganizerTeamPage from './OrganizerTeamPage.tsx'
@@ -37,6 +38,7 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
   const teamDetailMatch = path.match(/^\/organizer\/teams\/(\d+)$/)
   const teamId = teamDetailMatch ? Number(teamDetailMatch[1]) : null
   const isTeams = path === '/organizer/teams'
+  const isCurators = path === '/organizer/curators'
   const goToLogin = useCallback(() => onNavigate('/organizer/login'), [onNavigate])
   const goToHome = useCallback(() => onNavigate('/organizer'), [onNavigate])
   const goToTeams = useCallback(() => onNavigate('/organizer/teams'), [onNavigate])
@@ -74,11 +76,15 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
   if (isTeams && status === 'authenticated') {
     return <OrganizerTeamsPage onLoggedOut={goToLogin} onOpenTeam={openTeam} />
   }
+  if (isCurators && status === 'authenticated') {
+    return <OrganizerCuratorsPage onLoggedOut={goToLogin} />
+  }
   if (
     !isLogin &&
     applicationId === null &&
     teamId === null &&
     !isTeams &&
+    !isCurators &&
     status === 'authenticated'
   ) {
     return (

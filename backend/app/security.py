@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.models.curator import Curator, CuratorSession
 from app.models.organizer import Organizer, OrganizerSession
 
 # AI: pwdlib.recommended() сейчас выбирает Argon2id. Свой алгоритм не пишем.
@@ -100,3 +101,65 @@ def create_organizer(db: Session, login: str, password: str) -> Organizer:
     db.add(organizer)
     db.flush()
     return organizer
+
+
+def create_curator_session(db: Session, curator: Curator) -> tuple[CuratorSession, str, str]:
+    """Создать сессию куратора и вернуть её с сырыми session- и CSRF-токенами."""
+    token = generate_token()
+    csrf_token = generate_token()
+    now = datetime.now(UTC).replace(tzinfo=None)
+    session = CuratorSession(
+        curator_id=curator.id,
+        token_hash=hash_token(token),
+        csrf_token_hash=hash_token(csrf_token),
+        created_at=now,
+        expires_at=now + timedelta(seconds=settings.session_ttl_seconds),
+    )
+    db.add(session)
+    db.flush()
+    return session, token, csrf_token
+
+
+def find_active_curator_session(db: Session, token: str) -> CuratorSession | None:
+    """Найти действующую сессию куратора; неактивные и отозванные не видит."""
+    now = datetime.now(UTC).replace(tzinfo=None)
+    return db.execute(
+        select(CuratorSession)
+        .join(Curator)
+        .where(
+            CuratorSession.token_hash == hash_token(token),
+            CuratorSession.revoked_at.is_(None),
+            CuratorSession.expires_at > now,
+            Curator.is_active.is_(True),
+        )
+    ).scalar_one_or_none()
+
+
+def create_curator(db: Session, login: str, display_name: str, password: str) -> Curator:
+    """Создать куратора вручную. Ошибки ввода и дубликат логина — ValueError."""
+    login = login.strip()
+    display_name = display_name.strip()
+    if not login:
+        raise ValueError("Логин не может быть пустым")
+    if len(login) > 100:
+        raise ValueError("Логин длиннее 100 символов")
+    if not display_name:
+        raise ValueError("Имя куратора не может быть пустым")
+    if len(display_name) > 100:
+        raise ValueError("Имя куратора длиннее 100 символов")
+    if len(password) < 8:
+        raise ValueError("Пароль должен быть не короче 8 символов")
+    if len(password) > 1024:
+        raise ValueError("Пароль длиннее 1024 символов")
+    existing = db.execute(select(Curator).where(Curator.login == login)).scalar_one_or_none()
+    if existing is not None:
+        raise ValueError("Куратор с таким логином уже существует")
+
+    curator = Curator(
+        login=login,
+        display_name=display_name,
+        password_hash=hash_password(password),
+    )
+    db.add(curator)
+    db.flush()
+    return curator

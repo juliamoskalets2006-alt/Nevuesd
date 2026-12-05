@@ -19,6 +19,7 @@ const FIRST_TEAM: TeamDetail = {
   name: 'Тигры',
   created_at: '2026-02-01T10:00:00',
   member_count: 1,
+  curator: null,
   members: [
     {
       id: 10,
@@ -34,6 +35,7 @@ const SECOND_TEAM = {
   name: 'Львы',
   created_at: '2026-02-02T10:00:00',
   member_count: 0,
+  curator: null,
 }
 
 function renderTeam() {
@@ -57,6 +59,7 @@ function teamsList(): TeamList {
         name: FIRST_TEAM.name,
         created_at: FIRST_TEAM.created_at,
         member_count: FIRST_TEAM.member_count,
+        curator: FIRST_TEAM.curator,
       },
       SECOND_TEAM,
     ],

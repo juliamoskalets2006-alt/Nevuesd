@@ -11,6 +11,7 @@ from app.models.application import (
     ApplicationStatus,
     ApplicationStatusHistory,
 )
+from app.models.curator import Curator, CuratorSession
 from app.models.organizer import Organizer, OrganizerSession
 from app.models.team import Team
 
@@ -20,6 +21,8 @@ __all__ = [
     "ApplicationConsent",
     "ApplicationStatus",
     "ApplicationStatusHistory",
+    "Curator",
+    "CuratorSession",
     "Organizer",
     "OrganizerSession",
     "Team",

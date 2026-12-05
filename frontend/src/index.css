@@ -92,7 +92,7 @@ button, a { cursor: pointer; }
 @media (min-width: 1024px) { .header-inner { padding: 20px 56px; } }
 
 .site-nav { display: none; align-items: center; gap: 32px; font-size: 14px; color: rgba(255, 255, 255, .65); }
-.header-actions { display: none; align-items: center; gap: 12px; }
+.header-actions { display: none; align-items: center; gap: 8px; }
 .menu-toggle {
   display: grid;
   place-items: center;
@@ -112,10 +112,10 @@ button, a { cursor: pointer; }
 .organizer-link {
   display: none;
   align-items: center;
-  padding: 9px 15px;
+  padding: 8px 11px;
   border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: rgba(255, 255, 255, .72);
   transition: border-color .18s, color .18s;
@@ -1943,4 +1943,110 @@ a.team-name:hover { color: var(--orange); }
   .team-row, .unassigned-row, .team-member-row { align-items: stretch; flex-direction: column; }
   .team-row-actions, .team-member-actions, .unassigned-actions { width: 100%; }
   .unassigned-actions select, .team-member-actions select { flex: 1 1 100%; }
+}
+
+/* ---------- Куратор ---------- */
+.curator-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 80% 0%, rgba(110, 170, 255, .14), transparent 42%),
+    #0d131b;
+  color: #fff;
+  color-scheme: dark;
+}
+.curator-header {
+  border-bottom: 1px solid rgba(110, 170, 255, .22);
+  background: rgba(13, 19, 27, .9);
+}
+.curator-badge {
+  padding: 7px 13px;
+  border: 1px solid rgba(110, 170, 255, .35);
+  border-radius: 999px;
+  color: #9ecbff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.curator-auth-page {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(110, 170, 255, .16), transparent 55%),
+    #0d131b;
+}
+.curator-auth-card { border-color: rgba(110, 170, 255, .28); }
+.curator-main { max-width: 980px; }
+.curator-team-card {
+  max-width: 620px;
+  margin-top: 32px;
+  padding: 28px;
+  border: 1px solid rgba(110, 170, 255, .25);
+  border-radius: 22px;
+  background: rgba(110, 170, 255, .06);
+}
+.curator-team-card h2 { margin-top: 8px; font-size: 32px; font-weight: 900; letter-spacing: -.02em; }
+.curator-team-card .btn-cta { margin-top: 22px; }
+.curator-members .team-member-row { border-color: rgba(110, 170, 255, .14); }
+.curator-create-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.curator-create-form .teams-form-actions { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .curator-create-form { grid-template-columns: 1fr; }
+  .curator-header .dashboard-header-inner { flex-wrap: wrap; }
+  .curator-header .dashboard-actions { width: 100%; }
+}
+
+/* ---------- Карточки участников у куратора ---------- */
+.curator-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.curator-member-card {
+  padding: 20px;
+  border: 1px solid rgba(110, 170, 255, .2);
+  border-radius: 18px;
+  background: rgba(110, 170, 255, .045);
+}
+.curator-member-head h2 { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+.curator-member-head .team-meta { margin-top: 5px; }
+.curator-member-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.curator-member-section h3 {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: rgba(255, 255, 255, .42);
+}
+.curator-member-facts {
+  color: rgba(255, 255, 255, .8);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.curator-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.curator-contact-link {
+  display: inline-flex;
+  padding: 8px 12px;
+  border: 1px solid rgba(110, 170, 255, .35);
+  border-radius: 999px;
+  color: #9ecbff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.curator-contact-link:hover { border-color: #9ecbff; color: #fff; }
+.curator-contact-missing,
+.curator-contact-raw { color: rgba(255, 255, 255, .42); font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .curator-members { grid-template-columns: 1fr; }
 }

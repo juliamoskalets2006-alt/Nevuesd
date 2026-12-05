@@ -9,7 +9,7 @@ import Logo from './Logo.tsx'
 
 type OrganizerHeaderProps = {
   login: string
-  section: 'applications' | 'teams'
+  section: 'applications' | 'teams' | 'curators'
   isLoggingOut: boolean
   onLogout: () => void
 }
@@ -45,6 +45,15 @@ export default function OrganizerHeader({
             href="/organizer/teams"
           >
             Команды
+          </a>
+          <a
+            aria-current={section === 'curators' ? 'page' : undefined}
+            className={
+              'dashboard-nav-link' + (section === 'curators' ? ' is-active' : '')
+            }
+            href="/organizer/curators"
+          >
+            Кураторы
           </a>
         </nav>
         <div className="dashboard-actions">
