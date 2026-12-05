@@ -38,7 +38,7 @@ def _login(client: TestClient, login: str = "organizer") -> None:
 def _create_application(
     db_session: Session,
     full_name: str,
-    status: ApplicationStatus = ApplicationStatus.NEW,
+    status: ApplicationStatus = ApplicationStatus.UNDER_REVIEW,
     created_at: datetime | None = None,
     course: str = "22ПИ-1",
     age: int = 20,
@@ -82,7 +82,7 @@ def test_list_returns_only_allowed_fields(client: TestClient, db_session: Sessio
     item = body["items"][0]
     assert set(item) == {"id", "full_name", "course", "age", "created_at", "status"}
     assert item["full_name"] == "Иванов Иван Иванович"
-    assert item["status"] == "new"
+    assert item["status"] == "under_review"
     assert "motivation" not in item
     assert "health_details" not in item
     assert "telegram" not in item
@@ -152,7 +152,7 @@ def test_search_treats_underscore_as_literal_character(
 
 def test_filter_by_status(client: TestClient, db_session: Session) -> None:
     _create_organizer(db_session)
-    _create_application(db_session, "Новая", status=ApplicationStatus.NEW)
+    _create_application(db_session, "Новая", status=ApplicationStatus.UNDER_REVIEW)
     _create_application(db_session, "Одобренная", status=ApplicationStatus.APPROVED)
     _create_application(db_session, "Отклонённая", status=ApplicationStatus.REJECTED)
     _login(client)
@@ -207,8 +207,8 @@ def test_invalid_pagination_is_rejected(client: TestClient, db_session: Session)
 
 def test_stats_are_counted_by_status(client: TestClient, db_session: Session) -> None:
     _create_organizer(db_session)
-    _create_application(db_session, "Новая 1", status=ApplicationStatus.NEW)
-    _create_application(db_session, "Новая 2", status=ApplicationStatus.NEW)
+    _create_application(db_session, "Новая 1", status=ApplicationStatus.UNDER_REVIEW)
+    _create_application(db_session, "Новая 2", status=ApplicationStatus.UNDER_REVIEW)
     _create_application(db_session, "На рассмотрении", status=ApplicationStatus.UNDER_REVIEW)
     _create_application(db_session, "Одобренная", status=ApplicationStatus.APPROVED)
     _create_application(db_session, "Отклонённая", status=ApplicationStatus.REJECTED)
@@ -219,8 +219,7 @@ def test_stats_are_counted_by_status(client: TestClient, db_session: Session) ->
     assert response.status_code == 200
     assert response.json()["stats"] == {
         "all": 5,
-        "new": 2,
-        "under_review": 1,
+        "under_review": 3,
         "approved": 1,
         "rejected": 1,
     }
@@ -238,7 +237,6 @@ def test_empty_list_is_valid(client: TestClient, db_session: Session) -> None:
         "total": 0,
         "stats": {
             "all": 0,
-            "new": 0,
             "under_review": 0,
             "approved": 0,
             "rejected": 0,
@@ -271,7 +269,7 @@ def test_created_at_is_utc_iso(client: TestClient, db_session: Session) -> None:
 
 def test_stats_do_not_change_with_filters(client: TestClient, db_session: Session) -> None:
     _create_organizer(db_session)
-    _create_application(db_session, "Новая", status=ApplicationStatus.NEW)
+    _create_application(db_session, "Новая", status=ApplicationStatus.UNDER_REVIEW)
     _create_application(db_session, "Одобренная", status=ApplicationStatus.APPROVED)
     _login(client)
 
@@ -280,5 +278,5 @@ def test_stats_do_not_change_with_filters(client: TestClient, db_session: Sessio
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert response.json()["stats"]["all"] == 2
-    assert response.json()["stats"]["new"] == 1
+    assert response.json()["stats"]["under_review"] == 1
     assert response.json()["stats"]["approved"] == 1

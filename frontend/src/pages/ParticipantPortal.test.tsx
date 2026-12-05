@@ -64,6 +64,13 @@ describe('Личный кабинет участника', () => {
     renderAt('/participant/login')
 
     expect(await screen.findByRole('heading', { name: 'Вход участника' })).toBeInTheDocument()
+    expect(
+      screen.getByText(/Личный кабинет создается автоматически после заполнения/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Подать заявку' })).toHaveAttribute(
+      'href',
+      '/#apply',
+    )
     expect(screen.getByLabelText('Логин')).toBeInTheDocument()
     expect(screen.getByLabelText('Пароль')).toBeInTheDocument()
   })

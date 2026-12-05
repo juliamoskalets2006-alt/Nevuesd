@@ -51,7 +51,7 @@ def _login(client: TestClient, login: str = "organizer") -> str:
 
 def _create_application(
     db_session: Session,
-    status: ApplicationStatus = ApplicationStatus.NEW,
+    status: ApplicationStatus = ApplicationStatus.UNDER_REVIEW,
     with_consents: bool = True,
 ) -> Application:
     application = Application(
@@ -117,7 +117,7 @@ def test_full_application_returns_all_fields_and_consents(
     client: TestClient, db_session: Session
 ) -> None:
     organizer = _create_organizer(db_session)
-    application = _create_application(db_session)
+    application = _create_application(db_session, status=ApplicationStatus.REJECTED)
     csrf = _login(client)
     assert (
         _patch_status(client, application.id, ApplicationStatus.UNDER_REVIEW, csrf).status_code
@@ -166,7 +166,7 @@ def test_full_application_returns_all_fields_and_consents(
     assert body["allowed_transitions"] == ["approved", "rejected"]
     assert body["participant_account"] is None
     assert len(body["history"]) == 1
-    assert body["history"][0]["previous_status"] == "new"
+    assert body["history"][0]["previous_status"] == "rejected"
     assert body["history"][0]["new_status"] == "under_review"
     assert body["history"][0]["organizer_login"] == organizer.login
     assert body["history"][0]["changed_at"] is not None
@@ -254,6 +254,16 @@ def test_invalid_status_value_is_rejected(client: TestClient, db_session: Sessio
     assert response.status_code == 422
 
 
+def test_new_status_is_no_longer_accepted(client: TestClient, db_session: Session) -> None:
+    _create_organizer(db_session)
+    application = _create_application(db_session)
+    csrf = _login(client)
+
+    response = _patch_status(client, application.id, "new", csrf)
+
+    assert response.status_code == 422
+
+
 def test_status_change_requires_authentication(client: TestClient, db_session: Session) -> None:
     application = _create_application(db_session)
 
@@ -288,7 +298,7 @@ def test_status_change_missing_application_returns_404(
 
 def test_history_is_returned_newest_first(client: TestClient, db_session: Session) -> None:
     _create_organizer(db_session)
-    application = _create_application(db_session)
+    application = _create_application(db_session, status=ApplicationStatus.REJECTED)
     csrf = _login(client)
 
     assert (
@@ -302,13 +312,13 @@ def test_history_is_returned_newest_first(client: TestClient, db_session: Sessio
     response = client.get(f"/api/organizer/applications/{application.id}")
 
     history = response.json()["history"]
-    assert [event["previous_status"] for event in history] == ["under_review", "new"]
+    assert [event["previous_status"] for event in history] == ["under_review", "rejected"]
     assert [event["new_status"] for event in history] == ["approved", "under_review"]
 
 
 def test_history_failure_rolls_back_status(client: TestClient, db_session: Session) -> None:
     _create_organizer(db_session)
-    application = _create_application(db_session)
+    application = _create_application(db_session, status=ApplicationStatus.REJECTED)
     csrf = _login(client)
 
     def fail_history_insert(session: Session, flush_context: object, instances: object) -> None:
@@ -329,7 +339,7 @@ def test_history_failure_rolls_back_status(client: TestClient, db_session: Sessi
     stored = db_session.get(Application, application.id)
 
     assert response.status_code == 503
-    assert stored is not None and stored.status == ApplicationStatus.NEW.value
+    assert stored is not None and stored.status == ApplicationStatus.REJECTED.value
     assert _history_rows(db_session) == []
 
 
@@ -344,7 +354,7 @@ def test_history_has_no_mutation_endpoint(client: TestClient, db_session: Sessio
     )
     patch_response = client.patch(
         f"/api/organizer/applications/{application.id}/history",
-        json={"previous_status": "new", "new_status": "approved"},
+        json={"previous_status": "under_review", "new_status": "approved"},
         headers={"X-CSRF-Token": csrf},
     )
 

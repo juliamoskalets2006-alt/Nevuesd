@@ -7,7 +7,8 @@
 
 import { CSRF_COOKIE_NAME } from './auth.ts'
 
-export type ApplicationStatus = 'new' | 'under_review' | 'approved' | 'rejected'
+export type ApplicationStatus = 'under_review' | 'approved' | 'rejected'
+export type HistoricalApplicationStatus = ApplicationStatus | 'new'
 
 export type OrganizerApplication = {
   id: number
@@ -20,7 +21,6 @@ export type OrganizerApplication = {
 
 export type ApplicationStats = {
   all: number
-  new: number
   under_review: number
   approved: number
   rejected: number
@@ -90,8 +90,8 @@ export type ApplicationConsentData = {
 }
 
 export type StatusHistoryItem = {
-  previous_status: ApplicationStatus
-  new_status: ApplicationStatus
+  previous_status: HistoricalApplicationStatus
+  new_status: HistoricalApplicationStatus
   organizer_login: string
   changed_at: string
 }

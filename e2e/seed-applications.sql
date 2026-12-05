@@ -26,7 +26,7 @@ SELECT
     'yes',
     'no',
     TIMESTAMP '2026-01-04 10:00:00',
-    'new'
+    'under_review'
 WHERE NOT EXISTS (
     SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_anna'
 );
@@ -152,7 +152,7 @@ SELECT
     'yes',
     'Синтетическая аллергия',
     TIMESTAMP '2026-01-05 10:00:00',
-    'new'
+    'under_review'
 WHERE NOT EXISTS (
     SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_dmitry'
 );
@@ -164,7 +164,7 @@ WHERE application_id = (
 );
 
 UPDATE applications
-SET status = 'new'
+SET status = 'under_review'
 WHERE telegram = 'https://t.me/e2e_seed_dmitry';
 
 INSERT INTO application_consents (

@@ -286,7 +286,7 @@ def test_unassigned_returns_only_approved_without_team(
     team = _create_team(db_session, "Тигры")
     unassigned = _create_application(db_session, "Без команды")
     _create_application(db_session, "В команде", team_id=team.id)
-    _create_application(db_session, "Новая", status=ApplicationStatus.NEW)
+    _create_application(db_session, "Новая", status=ApplicationStatus.UNDER_REVIEW)
     _create_application(db_session, "Отклонена", status=ApplicationStatus.REJECTED)
     _login(client)
 
@@ -348,7 +348,7 @@ def test_assign_approved_application(client: TestClient, db_session: Session) ->
     assert stored.status == ApplicationStatus.APPROVED.value
 
 
-@pytest.mark.parametrize("status", [ApplicationStatus.NEW, ApplicationStatus.REJECTED])
+@pytest.mark.parametrize("status", [ApplicationStatus.UNDER_REVIEW, ApplicationStatus.REJECTED])
 def test_assign_non_approved_application_is_rejected(
     client: TestClient, db_session: Session, status: ApplicationStatus
 ) -> None:

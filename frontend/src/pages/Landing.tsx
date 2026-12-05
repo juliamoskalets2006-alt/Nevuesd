@@ -13,7 +13,7 @@
  * AI: форма заявки пока ничего не отправляет — по нажатию просто показывает блок
  * «Начало положено». Когда появится API заявок, submit заменить на запрос.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Icon } from '../components/Icons.tsx'
 import Logo from '../components/Logo.tsx'
 import GallerySection from '../sections/GallerySection.tsx'
@@ -40,11 +40,30 @@ const MOBILE_LINKS = [
   ['Кабинет организатора', '/organizer'],
   ['Кабинет куратора', '/curator'],
   ['Личный кабинет участника', '/participant'],
-  ['Подать заявку', '#apply'],
 ]
 
 export default function Landing({ onApply }: { onApply: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [participantStatus, setParticipantStatus] = useState<
+    'loading' | 'authenticated' | 'anonymous'
+  >('loading')
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/participant/auth/me', { credentials: 'same-origin' })
+      .then((response) => {
+        if (!active) return
+        setParticipantStatus(response.ok ? 'authenticated' : 'anonymous')
+      })
+      .catch(() => {
+        if (active) setParticipantStatus('anonymous')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const canApply = participantStatus === 'anonymous'
 
   return (
     <div className="page" id="top">
@@ -68,17 +87,19 @@ export default function Landing({ onApply }: { onApply: () => void }) {
             <a className="organizer-link participant-link" href="/participant">
               Личный кабинет участника
             </a>
-            <a
-              className="btn-cta"
-              href="#apply"
-              onClick={(event) => {
-                event.preventDefault()
-                onApply()
-              }}
-            >
-              Подать заявку
-              <ArrowUpRight className="icon icon-sm" />
-            </a>
+            {canApply && (
+              <a
+                className="btn-cta"
+                href="#apply"
+                onClick={(event) => {
+                  event.preventDefault()
+                  onApply()
+                }}
+              >
+                Подать заявку
+                <ArrowUpRight className="icon icon-sm" />
+              </a>
+            )}
           </div>
 
           <button
@@ -101,17 +122,23 @@ export default function Landing({ onApply }: { onApply: () => void }) {
               <a
                 href={href}
                 key={href}
-                onClick={(event) => {
-                  setMenuOpen(false)
-                  if (href === '#apply') {
-                    event.preventDefault()
-                    onApply()
-                  }
-                }}
+                onClick={() => setMenuOpen(false)}
               >
                 {label}
               </a>
             ))}
+            {canApply && (
+              <a
+                href="#apply"
+                onClick={(event) => {
+                  event.preventDefault()
+                  setMenuOpen(false)
+                  onApply()
+                }}
+              >
+                Подать заявку
+              </a>
+            )}
           </nav>
         )}
       </header>
@@ -291,19 +318,21 @@ export default function Landing({ onApply }: { onApply: () => void }) {
               дома.
             </h2>
 
-            <a
-              className="cta-start"
-              href="#apply"
-              onClick={(event) => {
-                event.preventDefault()
-                onApply()
-              }}
-            >
-              <span className="cta-start-title">Начать анкету</span>
-              <span className="cta-start-arrow-wrap">
-                <ArrowUpRight className="icon cta-start-arrow" />
-              </span>
-            </a>
+            {canApply && (
+              <a
+                className="cta-start"
+                href="#apply"
+                onClick={(event) => {
+                  event.preventDefault()
+                  onApply()
+                }}
+              >
+                <span className="cta-start-title">Начать анкету</span>
+                <span className="cta-start-arrow-wrap">
+                  <ArrowUpRight className="icon cta-start-arrow" />
+                </span>
+              </a>
+            )}
 
             <p className="cta-text">
               Выезд только для совершеннолетних участников.

@@ -23,7 +23,7 @@ import type {
 } from '../api/organizer.ts'
 import { useAuth } from '../auth/authContext.ts'
 import OrganizerHeader from '../components/OrganizerHeader.tsx'
-import { STATUS_LABELS } from './applicationStatus.ts'
+import { HISTORY_STATUS_LABELS, STATUS_LABELS } from './applicationStatus.ts'
 
 type LoadedApplication = ApplicationDetail & { key: string }
 
@@ -85,11 +85,11 @@ function HistoryRow({ event }: { event: StatusHistoryItem }) {
     <li className="detail-history-row">
       <div>
         <span className={`status-badge status-${event.previous_status}`}>
-          {STATUS_LABELS[event.previous_status]}
+          {HISTORY_STATUS_LABELS[event.previous_status]}
         </span>
         <span className="detail-history-arrow">→</span>
         <span className={`status-badge status-${event.new_status}`}>
-          {STATUS_LABELS[event.new_status]}
+          {HISTORY_STATUS_LABELS[event.new_status]}
         </span>
       </div>
       <div className="detail-history-meta">

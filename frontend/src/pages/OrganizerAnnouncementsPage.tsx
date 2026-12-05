@@ -259,7 +259,6 @@ export default function OrganizerAnnouncementsPage({ onLoggedOut }: Props) {
                     value={targetStatus}
                   >
                     <option value="">Выберите статус</option>
-                    <option value="new">Новая заявка</option>
                     <option value="under_review">На рассмотрении</option>
                     <option value="approved">Заявка одобрена</option>
                     <option value="rejected">Заявка отклонена</option>

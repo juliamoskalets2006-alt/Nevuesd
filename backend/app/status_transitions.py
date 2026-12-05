@@ -8,10 +8,6 @@
 from app.models.application import ApplicationStatus
 
 ALLOWED_TRANSITIONS: dict[ApplicationStatus, tuple[ApplicationStatus, ...]] = {
-    ApplicationStatus.NEW: (
-        ApplicationStatus.UNDER_REVIEW,
-        ApplicationStatus.REJECTED,
-    ),
     ApplicationStatus.UNDER_REVIEW: (
         ApplicationStatus.APPROVED,
         ApplicationStatus.REJECTED,

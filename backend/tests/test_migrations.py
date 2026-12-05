@@ -27,8 +27,8 @@ def test_downgrade_and_upgrade_again(alembic_config: Config) -> None:
     command.upgrade(alembic_config, "head")
 
 
-def test_existing_applications_get_new_status_on_migration(alembic_config: Config) -> None:
-    """Заявка, созданная до появления статуса, после миграции получает new."""
+def test_existing_applications_get_under_review_status_on_migration(alembic_config: Config) -> None:
+    """Заявка, созданная до появления статуса, после миграции получает under_review."""
     from app.db import engine
 
     # AI: откатываемся к ревизии до статусов и вставляем строку сырым SQL — модели
@@ -60,7 +60,7 @@ def test_existing_applications_get_new_status_on_migration(alembic_config: Confi
                 {"id": application_id},
             ).scalar_one()
 
-        assert status == "new"
+        assert status == "under_review"
         assert team_id is None
         assert account_count == 0
     finally:
@@ -415,7 +415,7 @@ def test_downgrade_is_blocked_when_status_announcements_exist(
                 "INSERT INTO announcements "
                 "(organizer_id, title, body, audience, target_status, status, "
                 "created_at, published_at) VALUES "
-                "(:organizer_id, 'Статусное', 'Текст', 'status', 'new', 'published', "
+                "(:organizer_id, 'Статусное', 'Текст', 'status', 'under_review', 'published', "
                 "now(), now()) RETURNING id"
             ),
             {"organizer_id": organizer_id},
@@ -436,7 +436,7 @@ def test_downgrade_is_blocked_when_status_announcements_exist(
                     "WHERE table_name = 'announcements' AND column_name = 'target_status'"
                 )
             ).scalar_one_or_none()
-        assert stored == ("status", "new")
+        assert stored == ("status", "under_review")
         assert column == 1
     finally:
         with engine.begin() as connection:
@@ -449,3 +449,110 @@ def test_downgrade_is_blocked_when_status_announcements_exist(
                 {"id": organizer_id},
             )
         command.upgrade(alembic_config, "head")
+
+
+def test_new_status_migration_preserves_recipients_and_history(
+    alembic_config: Config,
+) -> None:
+    """new→under_review переносит текущие заявки/аудиторию, не переписывая историю."""
+    from app.db import engine
+
+    command.downgrade(alembic_config, "d98d35b8ea36")
+    organizer_id = application_id = account_id = announcement_id = recipient_id = None
+    try:
+        with engine.begin() as connection:
+            organizer_id = connection.execute(
+                text(
+                    "INSERT INTO organizers (login, password_hash, is_active, created_at) "
+                    "VALUES ('migration-new-status', 'unused', true, now()) RETURNING id"
+                )
+            ).scalar_one()
+            application_id = connection.execute(
+                text(
+                    "INSERT INTO applications "
+                    "(full_name, birth_date, age, course, telegram, motivation, facts, "
+                    "visited, fee, health, created_at, status) VALUES "
+                    "('Миграция', DATE '2004-01-01', 20, '22ПИ-1', 'https://t.me/m', "
+                    "'m', 'f', 'no', 'yes', 'no', now(), 'new') RETURNING id"
+                )
+            ).scalar_one()
+            account_id = connection.execute(
+                text(
+                    "INSERT INTO participant_accounts "
+                    "(application_id, login, password_hash, is_active, created_at) "
+                    "VALUES (:application_id, 'participant-migration', 'unused', true, now()) "
+                    "RETURNING id"
+                ),
+                {"application_id": application_id},
+            ).scalar_one()
+            announcement_id = connection.execute(
+                text(
+                    "INSERT INTO announcements "
+                    "(organizer_id, title, body, audience, target_status, status, "
+                    "created_at, published_at) VALUES "
+                    "(:organizer_id, 'Статусное', 'Текст', 'status', 'new', 'published', "
+                    "now(), now()) RETURNING id"
+                ),
+                {"organizer_id": organizer_id},
+            ).scalar_one()
+            recipient_id = connection.execute(
+                text(
+                    "INSERT INTO announcement_recipients "
+                    "(announcement_id, participant_id) VALUES "
+                    "(:announcement_id, :participant_id) RETURNING id"
+                ),
+                {"announcement_id": announcement_id, "participant_id": account_id},
+            ).scalar_one()
+
+        command.upgrade(alembic_config, "head")
+
+        with engine.connect() as connection:
+            status = connection.execute(
+                text("SELECT status FROM applications WHERE id = :id"),
+                {"id": application_id},
+            ).scalar_one()
+            target = connection.execute(
+                text("SELECT target_status FROM announcements WHERE id = :id"),
+                {"id": announcement_id},
+            ).scalar_one()
+            recipient_exists = connection.execute(
+                text("SELECT 1 FROM announcement_recipients WHERE id = :id"),
+                {"id": recipient_id},
+            ).scalar_one_or_none()
+            history_count = connection.execute(
+                text("SELECT count(*) FROM application_status_history WHERE application_id = :id"),
+                {"id": application_id},
+            ).scalar_one()
+
+        assert status == "under_review"
+        assert target == "under_review"
+        assert recipient_exists == 1
+        assert history_count == 0
+    finally:
+        command.upgrade(alembic_config, "head")
+        with engine.begin() as connection:
+            if recipient_id is not None:
+                connection.execute(
+                    text("DELETE FROM announcement_recipients WHERE id = :id"),
+                    {"id": recipient_id},
+                )
+            if announcement_id is not None:
+                connection.execute(
+                    text("DELETE FROM announcements WHERE id = :id"),
+                    {"id": announcement_id},
+                )
+            if account_id is not None:
+                connection.execute(
+                    text("DELETE FROM participant_accounts WHERE id = :id"),
+                    {"id": account_id},
+                )
+            if application_id is not None:
+                connection.execute(
+                    text("DELETE FROM applications WHERE id = :id"),
+                    {"id": application_id},
+                )
+            if organizer_id is not None:
+                connection.execute(
+                    text("DELETE FROM organizers WHERE id = :id"),
+                    {"id": organizer_id},
+                )

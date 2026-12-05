@@ -5,9 +5,11 @@
  * шаги пути участника и форму заявки с подтверждением после отправки.
  * Переписали страницу — обнови и эти проверки вместе с ней.
  */
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import App from './App.tsx'
+import { server } from './test/mocks/server.ts'
 
 describe('Главная страница', () => {
   afterEach(() => {
@@ -20,10 +22,28 @@ describe('Главная страница', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'НЕвыезд' })).toBeInTheDocument()
   })
 
-  it('предлагает подать заявку', () => {
+  it('предлагает подать заявку', async () => {
     render(<App />)
 
-    expect(screen.getByRole('link', { name: 'Подать заявку' })).toHaveAttribute('href', '#apply')
+    expect(await screen.findByRole('link', { name: 'Подать заявку' })).toHaveAttribute(
+      'href',
+      '#apply',
+    )
+  })
+
+  it('скрывает подачу заявки для авторизованного участника', async () => {
+    let checked = false
+    server.use(
+      http.get('/api/participant/auth/me', () => {
+        checked = true
+        return HttpResponse.json({ id: 1, login: 'participant-1', full_name: 'Иван' })
+      }),
+    )
+    render(<App />)
+
+    await waitFor(() => expect(checked).toBe(true))
+    expect(screen.queryByRole('link', { name: 'Подать заявку' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Начать анкету' })).not.toBeInTheDocument()
   })
 
   it('ведёт к секции фото', () => {
@@ -56,7 +76,7 @@ describe('Главная страница', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('link', { name: /Начать/ }))
+    await user.click(await screen.findByRole('link', { name: /Начать/ }))
 
     expect(screen.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeInTheDocument()
   })

@@ -34,7 +34,13 @@ export default function ParticipantLoginPage({ onSuccess }: ParticipantLoginPage
         <Logo />
         <p className="section-kicker">Личный кабинет</p>
         <h1 className="auth-title" id="participant-login-title">Вход участника</h1>
-        <p className="auth-lead">Логин и пароль были созданы при отправке анкеты.</p>
+        <p className="auth-lead">
+          Личный кабинет создается автоматически после заполнения и отправки анкеты.
+          Если ты уже отправлял заявку, войди с логином и паролем, которые придумал сам.
+        </p>
+        <a className="btn-cta participant-submit participant-apply-link" href="/#apply">
+          Подать заявку
+        </a>
         {error && <div className="auth-error" role="alert">{error}</div>}
         <form className="auth-form" onSubmit={submit}>
           <label className="auth-field">

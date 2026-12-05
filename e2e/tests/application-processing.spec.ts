@@ -19,7 +19,7 @@ test('организатор открывает заявку, меняет ст�
   await expect(page.getByText('Синтетическая аллергия')).toBeVisible()
   await expect(page.getByText(/Соблюдение правил мероприятия/)).toBeVisible()
 
-  await page.getByLabel('Новый статус').selectOption('under_review')
+  await page.getByLabel('Новый статус').selectOption('approved')
   await page.getByRole('button', { name: 'Изменить статус' }).click()
   await expect(page.getByText('Статус обновлён.')).toBeVisible()
 
@@ -27,8 +27,8 @@ test('организатор открывает заявку, меняет ст�
     .getByRole('heading', { name: 'История статусов' })
     .locator('..')
   await expect(history.getByText('e2e_organizer')).toBeVisible()
-  await expect(history.getByText('Новая')).toBeVisible()
   await expect(history.getByText('На рассмотрении')).toBeVisible()
+  await expect(history.getByText('Одобрена')).toBeVisible()
 
   await page.setViewportSize({ width: 375, height: 800 })
   await page.reload()
@@ -40,7 +40,7 @@ test('организатор открывает заявку, меняет ст�
   await page.getByRole('link', { name: /К списку заявок/ }).click()
   await expect(page.getByRole('heading', { name: 'Кабинет организатора' })).toBeVisible()
   const row = page.locator('tr', { hasText: 'E2E Дмитрий Обработка' })
-  await expect(row.getByText('На рассмотрении')).toBeVisible()
+  await expect(row.getByText('Одобрена')).toBeVisible()
   await expect(page.getByLabel('На рассмотрении: 2')).toBeVisible()
 
   await page.getByRole('button', { name: 'Выйти' }).click()

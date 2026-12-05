@@ -148,7 +148,7 @@ def create_application(
             created_at=datetime.now(UTC).replace(tzinfo=None),
             # AI: статус задаёт только сервер. Поля status в ApplicationCreate нет,
             # поэтому значение из запроса клиента не может повлиять на заявку.
-            status=ApplicationStatus.NEW.value,
+            status=ApplicationStatus.UNDER_REVIEW.value,
         )
         db.add(application)
         db.flush()  # чтобы получить application.id

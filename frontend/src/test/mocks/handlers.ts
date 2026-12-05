@@ -26,7 +26,7 @@ export const handlers = [
     HttpResponse.json({
       items: [],
       total: 0,
-      stats: { all: 0, new: 0, under_review: 0, approved: 0, rejected: 0 },
+      stats: { all: 0, under_review: 0, approved: 0, rejected: 0 },
     }),
   ),
   http.get('/api/organizer/applications/:id', () =>

@@ -167,7 +167,6 @@ export default function OrganizerHomePage({
 
   const statCards: Array<{ label: string; value: number | undefined }> = [
     { label: 'Всего', value: stats?.all },
-    { label: 'Новые', value: stats?.new },
     { label: 'На рассмотрении', value: stats?.under_review },
     { label: 'Одобрены', value: stats?.approved },
     { label: 'Отклонены', value: stats?.rejected },

@@ -31,11 +31,15 @@ def _utcnow() -> datetime:
 
 
 class ApplicationStatus(StrEnum):
-    """Технические статусы заявки: стабильные строки для БД и API.
+    """Текущие статусы заявки: стабильные строки для БД и API."""
 
-    Значения не переводятся на русский: подписи для интерфейса добавляются отдельно.
-    Список расширяется миграцией, меняющей CHECK-ограничение.
-    """
+    UNDER_REVIEW = "under_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class HistoricalApplicationStatus(StrEnum):
+    """Значения истории: старый new остаётся историческим, но не текущим."""
 
     NEW = "new"
     UNDER_REVIEW = "under_review"
@@ -43,7 +47,7 @@ class ApplicationStatus(StrEnum):
     REJECTED = "rejected"
 
 
-STATUS_VALUES_SQL = ", ".join(f"'{status.value}'" for status in ApplicationStatus)
+HISTORY_STATUS_VALUES_SQL = "'new', 'under_review', 'approved', 'rejected'"
 
 
 class Application(Base):
@@ -56,7 +60,7 @@ class Application(Base):
     # привязывает код к одному диалекту.
     __table_args__ = (
         CheckConstraint(
-            "status IN ('new', 'under_review', 'approved', 'rejected')",
+            "status IN ('under_review', 'approved', 'rejected')",
             name="status_valid",
         ),
     )
@@ -81,8 +85,8 @@ class Application(Base):
     status: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
-        default=ApplicationStatus.NEW.value,
-        server_default=ApplicationStatus.NEW.value,
+        default=ApplicationStatus.UNDER_REVIEW.value,
+        server_default=ApplicationStatus.UNDER_REVIEW.value,
     )
     team_id: Mapped[int | None] = mapped_column(
         Integer,
@@ -133,7 +137,8 @@ class ApplicationStatusHistory(Base):
     __tablename__ = "application_status_history"
     __table_args__ = (
         CheckConstraint(
-            f"previous_status IN ({STATUS_VALUES_SQL}) AND new_status IN ({STATUS_VALUES_SQL})",
+            f"previous_status IN ({HISTORY_STATUS_VALUES_SQL}) "
+            f"AND new_status IN ({HISTORY_STATUS_VALUES_SQL})",
             name="statuses_valid",
         ),
         Index(

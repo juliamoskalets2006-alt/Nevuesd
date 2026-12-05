@@ -34,14 +34,14 @@ function baseDetail(overrides: Partial<ApplicationDetail> = {}): ApplicationDeta
     health: 'yes',
     health_details: 'Аллергия на цитрусовые',
     created_at: '2026-02-03T10:30:00',
-    status: 'new',
+    status: 'under_review',
     consents: {
       consent_school: true,
       consent_responsibility: true,
       consent_refund: true,
     },
     history: [],
-    allowed_transitions: ['under_review', 'rejected'],
+    allowed_transitions: ['approved', 'rejected'],
     participant_account: null,
     ...overrides,
   }
@@ -137,8 +137,10 @@ describe('Полная заявка', () => {
     const options = within(select)
       .getAllByRole('option')
       .map((option) => option.textContent)
-    expect(options).toEqual(['Выберите статус', 'На рассмотрении', 'Отклонена'])
-    expect(within(select).queryByRole('option', { name: 'Одобрена' })).not.toBeInTheDocument()
+    expect(options).toEqual(['Выберите статус', 'Одобрена', 'Отклонена'])
+    expect(
+      within(select).queryByRole('option', { name: 'На рассмотрении' }),
+    ).not.toBeInTheDocument()
   })
 
   it('меняет статус с CSRF и обновляет историю', async () => {
@@ -152,25 +154,25 @@ describe('Полная заявка', () => {
           return HttpResponse.json({ detail: 'Неверный CSRF-токен' }, { status: 403 })
         }
         current = baseDetail({
-          status: 'under_review',
-          allowed_transitions: ['approved', 'rejected'],
+          status: 'approved',
+          allowed_transitions: [],
           history: [
             {
-              previous_status: 'new',
-              new_status: 'under_review',
+              previous_status: 'under_review',
+              new_status: 'approved',
               organizer_login: 'organizer',
               changed_at: '2026-02-04T12:00:00',
             },
           ],
         })
-        return HttpResponse.json({ id: 1, status: 'under_review', changed: true })
+        return HttpResponse.json({ id: 1, status: 'approved', changed: true })
       }),
     )
     document.cookie = 'organizer_csrf=test-csrf; path=/'
     renderDetail()
 
     await screen.findByLabelText('Новый статус')
-    await user.selectOptions(screen.getByLabelText('Новый статус'), 'under_review')
+    await user.selectOptions(screen.getByLabelText('Новый статус'), 'approved')
     await user.click(screen.getByRole('button', { name: 'Изменить статус' }))
 
     expect(await screen.findByText('Статус обновлён.')).toBeInTheDocument()
@@ -178,7 +180,7 @@ describe('Полная заявка', () => {
       const history = screen
         .getByRole('heading', { name: 'История статусов' })
         .closest('section')
-      expect(within(history!).getByText('На рассмотрении')).toBeInTheDocument()
+      expect(within(history!).getByText('Одобрена')).toBeInTheDocument()
     })
   })
 
@@ -195,7 +197,7 @@ describe('Полная заявка', () => {
     renderDetail()
 
     await screen.findByLabelText('Новый статус')
-    await user.selectOptions(screen.getByLabelText('Новый статус'), 'under_review')
+    await user.selectOptions(screen.getByLabelText('Новый статус'), 'approved')
     await user.click(screen.getByRole('button', { name: 'Изменить статус' }))
 
     expect(

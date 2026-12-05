@@ -14,7 +14,7 @@ import { server } from '../test/mocks/server.ts'
 import type { ApplicationStats, OrganizerApplication } from '../api/organizer.ts'
 
 const ORGANIZER = { id: 7, login: 'organizer' }
-const STATUSES = { all: 2, new: 1, under_review: 0, approved: 1, rejected: 0 }
+const STATUSES = { all: 2, under_review: 1, approved: 1, rejected: 0 }
 
 const ITEMS: OrganizerApplication[] = [
   {
@@ -23,7 +23,7 @@ const ITEMS: OrganizerApplication[] = [
     course: '22ПИ-1',
     age: 20,
     created_at: '2026-02-03T10:30:00',
-    status: 'new',
+    status: 'under_review',
   },
   {
     id: 2,
@@ -77,10 +77,12 @@ describe('Кабинет организатора', () => {
     expect(screen.getByText('organizer')).toBeInTheDocument()
     await screen.findByText('Иван Петров')
 
-    const allCard = screen.getByText('Всего').closest('article')
-    expect(allCard).toHaveTextContent('2')
-    expect(screen.getByText('Новые').closest('article')).toHaveTextContent('1')
-    expect(screen.getByText('Одобрены').closest('article')).toHaveTextContent('1')
+    const summary = screen.getByRole('region', { name: 'Сводка по заявкам' })
+    expect(within(summary).getByText('Всего').closest('article')).toHaveTextContent('2')
+    expect(
+      within(summary).getByText('На рассмотрении').closest('article'),
+    ).toHaveTextContent('1')
+    expect(within(summary).getByText('Одобрены').closest('article')).toHaveTextContent('1')
 
     expect(await screen.findByText('Иван Петров')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Иван Петров' })).toHaveAttribute(
@@ -89,7 +91,7 @@ describe('Кабинет организатора', () => {
     )
     expect(screen.getByText('Пётр Сидоров')).toBeInTheDocument()
     const table = screen.getByRole('table')
-    expect(within(table).getByText('Новая')).toBeInTheDocument()
+    expect(within(table).getByText('На рассмотрении')).toBeInTheDocument()
     expect(within(table).getByText('Одобрена')).toBeInTheDocument()
     expect(screen.getByText('03.02.2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'На главную' })).toHaveAttribute('href', '/')
@@ -171,11 +173,11 @@ describe('Кабинет организатора', () => {
               course: '22ПИ-1',
               age: 20,
               created_at: '2026-02-03T10:30:00',
-              status: 'new',
+              status: 'under_review',
             },
           ],
           total: 25,
-          stats: { all: 25, new: 25, under_review: 0, approved: 0, rejected: 0 },
+          stats: { all: 25, under_review: 25, approved: 0, rejected: 0 },
         })
       }),
     )
@@ -233,7 +235,7 @@ describe('Кабинет организатора', () => {
         return HttpResponse.json({
           items: [],
           total: 0,
-          stats: { all: 0, new: 0, under_review: 0, approved: 0, rejected: 0 },
+          stats: { all: 0, under_review: 0, approved: 0, rejected: 0 },
         })
       }),
     )

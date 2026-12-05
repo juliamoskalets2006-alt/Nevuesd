@@ -6,7 +6,13 @@ import { expect, test } from '@playwright/test'
 
 test('анкета создаёт личный кабинет и участник управляет доступом', async ({ page }) => {
   const fullName = 'Е2Е Участник Кабинет'
-  await page.goto('/#apply')
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Личный кабинет участника' }).click()
+  await expect(page.getByRole('heading', { name: 'Вход участника' })).toBeVisible()
+  await expect(
+    page.getByText(/Личный кабинет создается автоматически после заполнения и отправки анкеты/),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Подать заявку' }).click()
   await page.getByLabel(/ФИО/).fill(fullName)
   await page.getByLabel(/Дата рождения/).fill('2004-05-12')
   await page.getByLabel(/Количество полных лет/).fill('20')
@@ -34,10 +40,25 @@ test('анкета создаёт личный кабинет и участни�
   expect(login).toMatch(/^participant-\d+$/)
   await expect(page.getByRole('heading', { name: fullName })).toBeVisible()
 
+  const meResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/api/participant/auth/me'),
+  )
+  await page.goto('/')
+  await meResponse
+  await expect(page.getByRole('link', { name: 'Подать заявку' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Начать анкету' })).toHaveCount(0)
+
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.getByRole('button', { name: 'Открыть меню' }).click()
+  const mobileMenu = page.getByRole('navigation', { name: 'Мобильное меню' })
+  await expect(mobileMenu.getByRole('link', { name: 'Подать заявку' })).toHaveCount(0)
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  await page.goto('/participant')
   await page.getByRole('button', { name: 'Моя анкета' }).click()
   await expect(page.getByRole('heading', { name: fullName })).toBeVisible()
   await expect(page.getByText('Люблю шахматы и Python')).toBeVisible()
-  await expect(page.getByText('Новая')).toBeVisible()
+  await expect(page.getByText('На рассмотрении')).toBeVisible()
 
   await page.goto('/participant/change-password')
   await page.getByLabel('Текущий пароль').fill('participant-e2e-password')
@@ -65,4 +86,10 @@ test('анкета создаёт личный кабинет и участни�
   await expect(page.getByRole('heading', { name: 'Вход участника' })).toBeVisible()
   await page.goto('/participant')
   await expect(page.getByRole('heading', { name: 'Вход участника' })).toBeVisible()
+  const anonymousMe = page.waitForResponse((response) =>
+    response.url().endsWith('/api/participant/auth/me'),
+  )
+  await page.goto('/')
+  await anonymousMe
+  await expect(page.getByRole('link', { name: 'Подать заявку' })).toBeVisible()
 })

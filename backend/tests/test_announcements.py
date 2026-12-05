@@ -78,7 +78,7 @@ def _create_participant(
     login = response.json()["participant_login"]
     application = db_session.get(Application, application_id)
     application.status = (
-        ApplicationStatus.APPROVED.value if approved else ApplicationStatus.NEW.value
+        ApplicationStatus.APPROVED.value if approved else ApplicationStatus.UNDER_REVIEW.value
     )
     application.team_id = team_id
     db_session.flush()
@@ -174,6 +174,24 @@ def test_team_audience_requires_existing_team_and_edit(
     assert edited.status_code == 200
     assert edited.json()["title"] == "Изменено"
     assert edited.json()["team"] is None
+
+
+def test_new_target_status_is_rejected(client: TestClient, db_session: Session) -> None:
+    _create_organizer(db_session)
+    csrf = _login_organizer(client)
+
+    response = client.post(
+        "/api/organizer/announcements",
+        json={
+            "title": "Устаревший статус",
+            "body": "Текст",
+            "audience": "status",
+            "target_status": "new",
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+
+    assert response.status_code == 422
 
 
 def test_delete_announcement_and_ownership(client: TestClient, db_session: Session) -> None:
@@ -438,7 +456,7 @@ def test_published_status_audience_cannot_be_changed(
             "title": "По статусу",
             "body": "Текст",
             "audience": "status",
-            "target_status": "new",
+            "target_status": "under_review",
         },
         headers={"X-CSRF-Token": organizer_csrf},
     ).json()
@@ -462,12 +480,12 @@ def test_published_status_audience_cannot_be_changed(
             "title": "Изменённый текст",
             "body": "Новый текст",
             "audience": "status",
-            "target_status": "new",
+            "target_status": "under_review",
         },
         headers={"X-CSRF-Token": organizer_csrf},
     )
     assert text_edit.status_code == 200
-    assert text_edit.json()["target_status"] == "new"
+    assert text_edit.json()["target_status"] == "under_review"
 
 
 def test_status_new_recipient_and_new_account_after_publication(
@@ -478,7 +496,7 @@ def test_status_new_recipient_and_new_account_after_publication(
     client.cookies.clear()
     csrf = _login_organizer(client)
     announcement = _create_announcement(
-        client, csrf, title="Для new", audience="status", target_status="new"
+        client, csrf, title="Для under_review", audience="status", target_status="under_review"
     )
     _publish(client, csrf, announcement["id"])
     assert db_session.query(AnnouncementRecipient).count() == 1
@@ -494,7 +512,7 @@ def test_status_new_recipient_and_new_account_after_publication(
     titles = [
         item["title"] for item in client.get("/api/participant/announcements").json()["items"]
     ]
-    assert titles == ["Для new"]
+    assert titles == ["Для under_review"]
 
 
 def test_recipient_failure_rolls_back_publication(
@@ -509,7 +527,7 @@ def test_recipient_failure_rolls_back_publication(
     client.cookies.clear()
     csrf = _login_organizer(client)
     announcement = _create_announcement(
-        client, csrf, title="Сломанная публикация", audience="status", target_status="new"
+        client, csrf, title="Сломанная публикация", audience="status", target_status="under_review"
     )
 
     def fail_recipient(**kwargs: object) -> None:
@@ -536,7 +554,7 @@ def test_text_edit_keeps_status_recipients(client: TestClient, db_session: Sessi
     client.cookies.clear()
     csrf = _login_organizer(client)
     announcement = _create_announcement(
-        client, csrf, title="До", audience="status", target_status="new"
+        client, csrf, title="До", audience="status", target_status="under_review"
     )
     _publish(client, csrf, announcement["id"])
     before = db_session.query(AnnouncementRecipient).count()
@@ -547,7 +565,7 @@ def test_text_edit_keeps_status_recipients(client: TestClient, db_session: Sessi
             "title": "После",
             "body": "Новый текст",
             "audience": "status",
-            "target_status": "new",
+            "target_status": "under_review",
         },
         headers={"X-CSRF-Token": csrf},
     )

@@ -69,8 +69,7 @@ class Announcement(Base):
             name="audience_team_matches",
         ),
         CheckConstraint(
-            "target_status IS NULL OR target_status IN "
-            "('new', 'under_review', 'approved', 'rejected')",
+            "target_status IS NULL OR target_status IN ('under_review', 'approved', 'rejected')",
             name="target_status_valid",
         ),
         Index("ix_announcements_status_published_at", "status", "published_at"),

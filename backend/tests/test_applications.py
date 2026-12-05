@@ -57,13 +57,13 @@ RAW_APPLICATION_VALUES = (
 )
 
 
-def test_new_application_gets_new_status(client: TestClient, db_session: Session) -> None:
+def test_new_application_gets_under_review_status(client: TestClient, db_session: Session) -> None:
     response = client.post("/api/applications", json=_payload())
 
     assert response.status_code == 201
     application = db_session.get(Application, response.json()["id"])
     assert application is not None
-    assert application.status == "new"
+    assert application.status == "under_review"
 
 
 def test_client_cannot_set_status_via_public_application(
@@ -77,10 +77,10 @@ def test_client_cannot_set_status_via_public_application(
     assert response.json()["participant_login"] == f"participant-{response.json()['id']}"
     application = db_session.get(Application, response.json()["id"])
     assert application is not None
-    assert application.status == "new"
+    assert application.status == "under_review"
 
 
-def test_database_defaults_status_to_new(db_session: Session) -> None:
+def test_database_defaults_status_to_under_review(db_session: Session) -> None:
     status = db_session.execute(
         text(
             f"INSERT INTO applications ({RAW_APPLICATION_COLUMNS}) "
@@ -88,7 +88,7 @@ def test_database_defaults_status_to_new(db_session: Session) -> None:
         )
     ).scalar_one()
 
-    assert status == "new"
+    assert status == "under_review"
 
 
 def test_database_rejects_invalid_status(db_session: Session) -> None:

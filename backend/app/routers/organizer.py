@@ -19,6 +19,7 @@ from app.models.application import (
     Application,
     ApplicationStatus,
     ApplicationStatusHistory,
+    HistoricalApplicationStatus,
 )
 from app.models.organizer import Organizer, OrganizerSession
 from app.routers.auth import get_current_organizer, require_csrf
@@ -48,7 +49,6 @@ class ApplicationStats(BaseModel):
     """Счётчики по всем заявкам независимо от текущего фильтра."""
 
     all: int
-    new: int
     under_review: int
     approved: int
     rejected: int
@@ -75,8 +75,8 @@ class ApplicationConsentData(BaseModel):
 class StatusHistoryItem(BaseModel):
     """Событие истории статусов для отображения организатору."""
 
-    previous_status: ApplicationStatus
-    new_status: ApplicationStatus
+    previous_status: HistoricalApplicationStatus
+    new_status: HistoricalApplicationStatus
     organizer_login: str
     changed_at: datetime
 
@@ -166,7 +166,6 @@ def list_applications(
     )
     stats = ApplicationStats(
         all=sum(counts.values()),
-        new=counts.get(ApplicationStatus.NEW.value, 0),
         under_review=counts.get(ApplicationStatus.UNDER_REVIEW.value, 0),
         approved=counts.get(ApplicationStatus.APPROVED.value, 0),
         rejected=counts.get(ApplicationStatus.REJECTED.value, 0),
@@ -230,8 +229,8 @@ def get_application(
         ),
         history=[
             StatusHistoryItem(
-                previous_status=ApplicationStatus(item.previous_status),
-                new_status=ApplicationStatus(item.new_status),
+                previous_status=HistoricalApplicationStatus(item.previous_status),
+                new_status=HistoricalApplicationStatus(item.new_status),
                 organizer_login=item.organizer.login,
                 changed_at=item.changed_at,
             )
