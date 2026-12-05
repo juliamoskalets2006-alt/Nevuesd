@@ -54,7 +54,7 @@ describe('Вход организатора', () => {
     expect(screen.getByRole('button', { name: 'Войти' })).toBeInTheDocument()
   })
 
-  it('успешно входит и показывает заглушку без токенов в storage', async () => {
+  it('успешно входит и показывает кабинет без токенов в storage', async () => {
     const user = userEvent.setup()
     anonymous()
     server.use(http.post('/api/auth/login', () => HttpResponse.json(ORGANIZER)))
@@ -65,7 +65,9 @@ describe('Вход организатора', () => {
     await user.type(screen.getByLabelText('Пароль'), 'strong-test-password')
     await user.click(screen.getByRole('button', { name: 'Войти' }))
 
-    expect(await screen.findByRole('heading', { name: 'Вы вошли' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Кабинет организатора' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('organizer')).toBeInTheDocument()
     expect(window.location.pathname).toBe('/organizer')
     expect(localStorage.length).toBe(0)
@@ -91,7 +93,9 @@ describe('Вход организатора', () => {
     authenticated()
     renderAt('/organizer')
 
-    expect(await screen.findByRole('heading', { name: 'Вы вошли' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Кабинет организатора' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('organizer')).toBeInTheDocument()
   })
 
@@ -109,7 +113,7 @@ describe('Вход организатора', () => {
     )
     renderAt('/organizer')
 
-    await screen.findByRole('heading', { name: 'Вы вошли' })
+    await screen.findByRole('heading', { name: 'Кабинет организатора' })
     await user.click(screen.getByRole('button', { name: 'Выйти' }))
 
     await waitFor(() => {

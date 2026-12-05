@@ -5,7 +5,7 @@
  * шаги пути участника и форму заявки с подтверждением после отправки.
  * Переписали страницу — обнови и эти проверки вместе с ней.
  */
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
 
@@ -66,5 +66,27 @@ describe('Главная страница', () => {
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: /Расскажи/ })).toBeInTheDocument()
+  })
+
+  it('ведёт в кабинет организатора из шапки', () => {
+    render(<App />)
+
+    expect(screen.getByRole('link', { name: 'Кабинет организатора' })).toHaveAttribute(
+      'href',
+      '/organizer',
+    )
+  })
+
+  it('показывает кабинет организатора в мобильном меню', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Открыть меню' }))
+
+    const menu = screen.getByRole('navigation', { name: 'Мобильное меню' })
+    expect(within(menu).getByRole('link', { name: 'Кабинет организатора' })).toHaveAttribute(
+      'href',
+      '/organizer',
+    )
   })
 })

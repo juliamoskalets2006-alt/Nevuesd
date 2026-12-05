@@ -17,6 +17,17 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [organizer, setOrganizer] = useState<Organizer | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
 
+  const refresh = useCallback(async () => {
+    try {
+      const current = await fetchCurrentOrganizer()
+      setOrganizer(current)
+      setStatus(current ? 'authenticated' : 'anonymous')
+    } catch {
+      setOrganizer(null)
+      setStatus('anonymous')
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
     fetchCurrentOrganizer()
@@ -48,8 +59,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ organizer, status, login, logout }),
-    [organizer, status, login, logout],
+    () => ({ organizer, status, login, logout, refresh }),
+    [organizer, status, login, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

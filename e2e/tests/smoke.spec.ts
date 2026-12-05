@@ -89,6 +89,14 @@ test('полная анкета отправляется и показывает
   await expect(page.getByRole('heading', { name: 'Анкета заполнена' })).toBeVisible()
 })
 
+test('кнопка «Кабинет организатора» ведёт на вход', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Кабинет организатора' }).click()
+
+  await expect(page).toHaveURL(/\/organizer\/login$/)
+  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible()
+})
+
 test('API доступно через фронт и видит базу', async ({ request }) => {
   const response = await request.get('/api/health')
 

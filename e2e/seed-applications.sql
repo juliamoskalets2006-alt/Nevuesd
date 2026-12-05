@@ -1,0 +1,125 @@
+-- Синтетические заявки для e2e кабинета. Только изолированная тестовая БД.
+-- Повторный запуск не плодит дубликаты: проверяем уникальный telegram-маркер.
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Анна Новая',
+    DATE '2004-01-01',
+    20,
+    'E2E-1',
+    'https://t.me/e2e_seed_anna',
+    'Синтетическая мотивация',
+    'Синтетические факты',
+    'no',
+    'yes',
+    'no',
+    TIMESTAMP '2026-01-04 10:00:00',
+    'new'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_anna'
+);
+
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Борис На Рассмотрении',
+    DATE '2004-02-02',
+    21,
+    'E2E-2',
+    'https://t.me/e2e_seed_boris',
+    'Синтетическая мотивация',
+    'Синтетические факты',
+    'yes',
+    'yes',
+    'no',
+    TIMESTAMP '2026-01-03 10:00:00',
+    'under_review'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_boris'
+);
+
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Вера Одобрена',
+    DATE '2004-03-03',
+    22,
+    'E2E-3',
+    'https://t.me/e2e_seed_vera',
+    'Синтетическая мотивация',
+    'Синтетические факты',
+    'no',
+    'yes',
+    'no',
+    TIMESTAMP '2026-01-02 10:00:00',
+    'approved'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_vera'
+);
+
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Глеб Отклонён',
+    DATE '2004-04-04',
+    23,
+    'E2E-4',
+    'https://t.me/e2e_seed_gleb',
+    'Синтетическая мотивация',
+    'Синтетические факты',
+    'no',
+    'no',
+    'no',
+    TIMESTAMP '2026-01-01 10:00:00',
+    'rejected'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_gleb'
+);

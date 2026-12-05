@@ -6,7 +6,7 @@
  * на страницу входа.
  */
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useAuth } from '../auth/authContext.ts'
 import OrganizerHomePage from './OrganizerHomePage.tsx'
 import OrganizerLoginPage from './OrganizerLoginPage.tsx'
@@ -29,6 +29,8 @@ function SessionLoading() {
 export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesProps) {
   const { status } = useAuth()
   const isLogin = path === '/organizer/login'
+  const goToLogin = useCallback(() => onNavigate('/organizer/login'), [onNavigate])
+  const goToHome = useCallback(() => onNavigate('/organizer'), [onNavigate])
 
   useEffect(() => {
     if (status === 'loading') return
@@ -38,10 +40,10 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
 
   if (status === 'loading') return <SessionLoading />
   if (isLogin && status === 'anonymous') {
-    return <OrganizerLoginPage onSuccess={() => onNavigate('/organizer')} />
+    return <OrganizerLoginPage onSuccess={goToHome} />
   }
   if (!isLogin && status === 'authenticated') {
-    return <OrganizerHomePage onLoggedOut={() => onNavigate('/organizer/login')} />
+    return <OrganizerHomePage onLoggedOut={goToLogin} />
   }
   return <SessionLoading />
 }

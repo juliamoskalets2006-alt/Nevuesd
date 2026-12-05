@@ -17,4 +17,11 @@ export const handlers = [
     HttpResponse.json({ detail: 'Неверный логин или пароль' }, { status: 401 }),
   ),
   http.post('/api/auth/logout', () => HttpResponse.json({ status: 'ok' })),
+  http.get('/api/organizer/applications', () =>
+    HttpResponse.json({
+      items: [],
+      total: 0,
+      stats: { all: 0, new: 0, under_review: 0, approved: 0, rejected: 0 },
+    }),
+  ),
 ]

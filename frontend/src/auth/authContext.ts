@@ -15,6 +15,7 @@ export type AuthContextValue = {
   status: AuthStatus
   login: (login: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  refresh: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
