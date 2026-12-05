@@ -18,7 +18,7 @@ import type {
   StatusHistoryItem,
 } from '../api/organizer.ts'
 import { useAuth } from '../auth/authContext.ts'
-import Logo from '../components/Logo.tsx'
+import OrganizerHeader from '../components/OrganizerHeader.tsx'
 import { STATUS_LABELS } from './applicationStatus.ts'
 
 type LoadedApplication = ApplicationDetail & { key: string }
@@ -204,29 +204,12 @@ export default function OrganizerApplicationPage({
 
   return (
     <div className="dashboard-page">
-      <header className="dashboard-header">
-        <div className="dashboard-header-inner">
-          <div className="dashboard-logo">
-            <Logo href="/" />
-          </div>
-          <div className="dashboard-actions">
-            <span className="dashboard-user">
-              Вы вошли как <strong>{organizer.login}</strong>
-            </span>
-            <a className="dashboard-home-link" href="/">
-              На главную
-            </a>
-            <button
-              className="btn-cta dashboard-logout"
-              disabled={isLoggingOut}
-              onClick={submitLogout}
-              type="button"
-            >
-              {isLoggingOut ? 'Выход…' : 'Выйти'}
-            </button>
-          </div>
-        </div>
-      </header>
+      <OrganizerHeader
+        isLoggingOut={isLoggingOut}
+        login={organizer.login}
+        onLogout={submitLogout}
+        section="applications"
+      />
 
       <main className="dashboard-main application-detail">
         <a

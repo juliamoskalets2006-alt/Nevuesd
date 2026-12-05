@@ -30,4 +30,14 @@ export const handlers = [
   http.patch('/api/organizer/applications/:id/status', () =>
     HttpResponse.json({ detail: 'Заявка не найдена' }, { status: 404 }),
   ),
+  http.get('/api/organizer/teams', () => HttpResponse.json({ items: [] })),
+  http.get('/api/organizer/teams/unassigned', () =>
+    HttpResponse.json({ items: [], total: 0 }),
+  ),
+  http.get('/api/organizer/teams/:id', () =>
+    HttpResponse.json({ detail: 'Команда не найдена' }, { status: 404 }),
+  ),
+  http.patch('/api/organizer/applications/:id/team', () =>
+    HttpResponse.json({ detail: 'Заявка не найдена' }, { status: 404 }),
+  ),
 ]

@@ -180,3 +180,38 @@ ON CONFLICT (application_id) DO UPDATE
 SET consent_school = EXCLUDED.consent_school,
     consent_responsibility = EXCLUDED.consent_responsibility,
     consent_refund = EXCLUDED.consent_refund;
+
+INSERT INTO applications (
+    full_name,
+    birth_date,
+    age,
+    course,
+    telegram,
+    motivation,
+    facts,
+    visited,
+    fee,
+    health,
+    created_at,
+    status
+)
+SELECT
+    'E2E Елена Команда',
+    DATE '2004-06-06',
+    22,
+    'E2E-6',
+    'https://t.me/e2e_seed_elena',
+    'Синтетическая мотивация для команды',
+    'Синтетические факты для команды',
+    'no',
+    'yes',
+    'no',
+    TIMESTAMP '2026-01-06 10:00:00',
+    'approved'
+WHERE NOT EXISTS (
+    SELECT 1 FROM applications WHERE telegram = 'https://t.me/e2e_seed_elena'
+);
+
+-- Тестовая БД: перед прогоном убираем команды и назначения прошлых запусков.
+UPDATE applications SET team_id = NULL WHERE team_id IS NOT NULL;
+DELETE FROM teams;

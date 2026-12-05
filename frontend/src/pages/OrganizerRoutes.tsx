@@ -11,6 +11,8 @@ import { useAuth } from '../auth/authContext.ts'
 import OrganizerApplicationPage from './OrganizerApplicationPage.tsx'
 import OrganizerHomePage from './OrganizerHomePage.tsx'
 import OrganizerLoginPage from './OrganizerLoginPage.tsx'
+import OrganizerTeamPage from './OrganizerTeamPage.tsx'
+import OrganizerTeamsPage from './OrganizerTeamsPage.tsx'
 
 type OrganizerRoutesProps = {
   path: string
@@ -32,10 +34,18 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
   const isLogin = path === '/organizer/login'
   const detailMatch = path.match(/^\/organizer\/applications\/(\d+)$/)
   const applicationId = detailMatch ? Number(detailMatch[1]) : null
+  const teamDetailMatch = path.match(/^\/organizer\/teams\/(\d+)$/)
+  const teamId = teamDetailMatch ? Number(teamDetailMatch[1]) : null
+  const isTeams = path === '/organizer/teams'
   const goToLogin = useCallback(() => onNavigate('/organizer/login'), [onNavigate])
   const goToHome = useCallback(() => onNavigate('/organizer'), [onNavigate])
+  const goToTeams = useCallback(() => onNavigate('/organizer/teams'), [onNavigate])
   const openApplication = useCallback(
     (id: number) => onNavigate(`/organizer/applications/${id}`),
+    [onNavigate],
+  )
+  const openTeam = useCallback(
+    (id: number) => onNavigate(`/organizer/teams/${id}`),
     [onNavigate],
   )
 
@@ -58,7 +68,19 @@ export default function OrganizerRoutes({ path, onNavigate }: OrganizerRoutesPro
       />
     )
   }
-  if (!isLogin && applicationId === null && status === 'authenticated') {
+  if (teamId !== null && status === 'authenticated') {
+    return <OrganizerTeamPage teamId={teamId} onBack={goToTeams} onLoggedOut={goToLogin} />
+  }
+  if (isTeams && status === 'authenticated') {
+    return <OrganizerTeamsPage onLoggedOut={goToLogin} onOpenTeam={openTeam} />
+  }
+  if (
+    !isLogin &&
+    applicationId === null &&
+    teamId === null &&
+    !isTeams &&
+    status === 'authenticated'
+  ) {
     return (
       <OrganizerHomePage
         onLoggedOut={goToLogin}

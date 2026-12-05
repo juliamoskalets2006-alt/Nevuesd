@@ -1853,3 +1853,94 @@ button, a { cursor: pointer; }
   .detail-wide { grid-column: auto; }
   .detail-status-form { grid-template-columns: 1fr; }
 }
+
+/* ---------- Навигация кабинета ---------- */
+.dashboard-nav { display: flex; align-items: center; gap: 6px; }
+.dashboard-nav-link {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, .55);
+  transition: color .18s, background .18s;
+}
+.dashboard-nav-link:hover { color: #fff; background: rgba(255, 255, 255, .05); }
+.dashboard-nav-link.is-active { color: #fff; background: rgba(255, 165, 0, .14); }
+
+@media (max-width: 767px) {
+  .dashboard-header-inner { flex-wrap: wrap; }
+  .dashboard-nav { order: 3; width: 100%; justify-content: center; }
+}
+
+/* ---------- Команды ---------- */
+.teams-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.teams-panel {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 24px;
+  background: rgba(25, 25, 24, .75);
+}
+.teams-create { margin-top: 24px; }
+.teams-create h2 { margin-bottom: 16px; font-size: 20px; font-weight: 800; }
+.teams-create-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.teams-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.teams-list, .unassigned-list, .team-members {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.team-row, .unassigned-row, .team-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .02);
+}
+.team-row-main { display: grid; gap: 5px; min-width: 0; }
+.team-name { color: #fff; font-weight: 700; overflow-wrap: anywhere; }
+a.team-name:hover { color: var(--orange); }
+.team-meta { color: rgba(255, 255, 255, .45); font-size: 12px; }
+.team-row-actions, .team-member-actions, .unassigned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.team-row-actions .dashboard-page-button,
+.team-member-actions .dashboard-page-button { white-space: nowrap; }
+.dashboard-danger { color: #ff9a9a; border-color: rgba(255, 90, 90, .35); }
+.dashboard-danger:not(:disabled):hover { border-color: #ff6b6b; }
+.team-rename-form { width: 100%; }
+.team-rename-form .dashboard-field { margin-bottom: 10px; }
+.unassigned-actions select,
+.team-member-actions select {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.unassigned-actions select:focus,
+.team-member-actions select:focus { border-color: var(--orange); outline: 0; }
+.unassigned-actions .btn-cta,
+.team-member-actions .btn-cta { padding: 9px 14px; font-size: 13px; }
+
+@media (max-width: 767px) {
+  .teams-title-row { flex-direction: column; }
+  .teams-create-form { grid-template-columns: 1fr; }
+  .team-row, .unassigned-row, .team-member-row { align-items: stretch; flex-direction: column; }
+  .team-row-actions, .team-member-actions, .unassigned-actions { width: 100%; }
+  .unassigned-actions select, .team-member-actions select { flex: 1 1 100%; }
+}

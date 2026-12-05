@@ -12,6 +12,7 @@ from app.models.application import (
     ApplicationStatusHistory,
 )
 from app.models.organizer import Organizer, OrganizerSession
+from app.models.team import Team
 
 __all__ = [
     "Base",
@@ -21,4 +22,5 @@ __all__ = [
     "ApplicationStatusHistory",
     "Organizer",
     "OrganizerSession",
+    "Team",
 ]

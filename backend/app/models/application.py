@@ -21,6 +21,7 @@ from app.db import Base
 
 if TYPE_CHECKING:
     from app.models.organizer import Organizer
+    from app.models.team import Team
 
 
 def _utcnow() -> datetime:
@@ -82,6 +83,12 @@ class Application(Base):
         default=ApplicationStatus.NEW.value,
         server_default=ApplicationStatus.NEW.value,
     )
+    team_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("teams.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
 
     consents: Mapped["ApplicationConsent"] = relationship(
         "ApplicationConsent",
@@ -94,6 +101,7 @@ class Application(Base):
         back_populates="application",
         cascade="all, delete-orphan",
     )
+    team: Mapped["Team | None"] = relationship("Team", back_populates="members")
 
 
 class ApplicationConsent(Base):

@@ -50,12 +50,13 @@ def test_existing_applications_get_new_status_on_migration(alembic_config: Confi
         command.upgrade(alembic_config, "head")
 
         with engine.connect() as connection:
-            status = connection.execute(
-                text("SELECT status FROM applications WHERE id = :id"),
+            status, team_id = connection.execute(
+                text("SELECT status, team_id FROM applications WHERE id = :id"),
                 {"id": application_id},
-            ).scalar_one()
+            ).one()
 
         assert status == "new"
+        assert team_id is None
     finally:
         command.upgrade(alembic_config, "head")
         if application_id is not None:
@@ -158,3 +159,29 @@ def test_status_history_schema() -> None:
         "changed_at",
     ):
         assert columns[name]["nullable"] is False
+
+
+def test_team_schema_and_no_seeded_teams() -> None:
+    """Команды не создаются миграцией; связь заявки с командой nullable и RESTRICT."""
+    from app.db import engine
+
+    inspector = inspect(engine)
+
+    team_uniques = {constraint["name"] for constraint in inspector.get_unique_constraints("teams")}
+    assert "uq_teams_name" in team_uniques
+
+    columns = {column["name"]: column for column in inspector.get_columns("applications")}
+    assert columns["team_id"]["nullable"] is True
+
+    foreign_keys = {
+        (fk["referred_table"], fk["options"].get("ondelete"))
+        for fk in inspector.get_foreign_keys("applications")
+    }
+    assert ("teams", "RESTRICT") in foreign_keys
+
+    indexes = {index["name"] for index in inspector.get_indexes("applications")}
+    assert "ix_applications_team_id" in indexes
+
+    with engine.connect() as connection:
+        team_count = connection.execute(text("SELECT count(*) FROM teams")).scalar_one()
+    assert team_count == 0
